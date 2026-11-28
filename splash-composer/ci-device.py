@@ -82,16 +82,26 @@ print("PASS: Android's document picker opened from the offline composer.", flush
 save = find_control("save", attempts=6)
 tap(save)
 song_path = ""
-for i in range(20):
+capture = Path("/tmp/splash-render.wav")
+for i in range(60):
     listing = adb("shell", "find", "/sdcard/Download", "-type", "f", "-iname", "*.wav", check=False)
     files = [line for line in listing.splitlines() if line.lower().endswith(".wav")]
     if files:
         song_path = files[0]
-        break
+        adb("pull", song_path, str(capture))
+        payload = capture.read_bytes()
+        required = int.from_bytes(payload[4:8], "little") + 8
+        if len(payload) >= 44 and payload[:4] == b"RIFF" and len(payload) == required:
+            break
+        if i % 8 == 0:
+            print("Waiting for native write", song_path, len(payload), flush=True)
     time.sleep(.5)
-if not song_path:
-    raise RuntimeError("Could not locate exported stereo WAV in Downloads")
-adb("pull", song_path, "/tmp/splash-render.wav")
+else:
+    print("Download files:", adb("shell", "ls", "-la", "/sdcard/Download", check=False), flush=True)
+    print("Visible:", [s for n in nodes() for s in labels(n) if s][:115], flush=True)
+    logs = adb("logcat", "-d").splitlines()
+    print("Storage / app errors:", "\n".join(l for l in logs if any(k in l.lower() for k in ("documentsui", "uniflora", "mediaextractor", "denied", "securityexception", "chromium", "ioexception")))[-10000:], flush=True)
+    raise RuntimeError("The saved WAV did not reach its full RIFF length")
 with wave.open("/tmp/splash-render.wav", "rb") as w:
     frames, channels, rate, width = w.getnframes(), w.getnchannels(), w.getframerate(), w.getsampwidth()
     audio = w.readframes(frames)
