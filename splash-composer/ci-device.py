@@ -102,7 +102,7 @@ def saved_wav(name,seconds,width,rate):
 def test():
     named("phosphor wake")
     n=find("Total duration field",lambda n: "duration-seconds" in values(n) or
-           n.get("class","").endswith("EditText") and bool({"7.6","total duration"}&values(n)),scroll=1)
+           n.get("class","").endswith("EditText") and any("total duration" in label or label=="7.6" for label in values(n)),scroll=1)
     tap(n)
     adb("shell","input","keycombination","KEYCODE_CTRL_LEFT","KEYCODE_A")
     adb("shell","input","text","4.5")
@@ -111,7 +111,7 @@ def test():
         adb("shell","input","keyevent","KEYCODE_BACK")
     dry=saved_wav("dry",4.5,1,22050)
     go_top()
-    enable=find("Enable glitch",lambda n: bool(values(n)&{"glitch-enabled","enable glitch"}),scroll=1,tries=17)
+    enable=find("Enable glitch",lambda n: any("enable glitch" in label or "glitch-enabled" in label for label in values(n)),scroll=1,tries=17)
     tap(enable)
     # The post-toggle reroll button is disabled whenever processing is bypassed.
     enabled=named("new pattern",scroll=1)
