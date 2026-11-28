@@ -2813,8 +2813,18 @@ el('duration').oninput=e=>{
   e.target.setAttribute('aria-valuetext',seconds(e.target.valueAsNumber));
 };
 el('duration').onchange=e=>setDuration(e.target.valueAsNumber);
-el('duration-seconds').onchange=e=>setDuration(e.target.valueAsNumber);
-el('duration-seconds').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};
+const durationField=el('duration-seconds');
+durationField.onchange=()=>setDuration(durationField.valueAsNumber);
+// Some input services finish editing a number on blur without a change event.
+durationField.onblur=()=>{
+  if(durationField.valueAsNumber!==state.duration)setDuration(durationField.valueAsNumber);
+};
+durationField.onkeydown=e=>{
+  if(e.key==='Enter'){
+    e.preventDefault();
+    durationField.blur();
+  }
+};
 el('duration-reset').onclick=()=>setDuration(worldDefaults(state.world).duration,false);
 function stretchNotes(ratio){
   for(const track of state.tracks) for(const n of track.notes){

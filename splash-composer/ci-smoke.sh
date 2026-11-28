@@ -57,10 +57,12 @@ adb shell settings put global animator_duration_scale 0
 adb install ci-fixtures/Splash-Composer-v1.apk
 adb shell dumpsys package garden.uniflora.splash | awk '/versionCode|versionName/'
 adb shell cmd package list packages -U garden.uniflora.splash > "$RUNNER_TEMP/pre-update-uid"
+adb install -r ci-fixtures/Splash-Composer-v110.apk
+adb shell dumpsys package garden.uniflora.splash | grep -F 'versionName=1.1.0'
 adb install -r "$test_apk"
 adb shell cmd package list packages -U garden.uniflora.splash > "$RUNNER_TEMP/post-update-uid"
 cmp "$RUNNER_TEMP/pre-update-uid" "$RUNNER_TEMP/post-update-uid"
-adb shell dumpsys package garden.uniflora.splash | grep -F 'versionName=1.1.0'
+adb shell dumpsys package garden.uniflora.splash | grep -F 'versionName=1.1.1'
 adb push ci-fixtures/Maximum.splash.json /sdcard/Download/Maximum.splash.json
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Maximum.splash.json
 adb shell svc wifi disable
