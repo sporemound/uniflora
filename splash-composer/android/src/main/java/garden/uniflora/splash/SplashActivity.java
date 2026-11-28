@@ -39,7 +39,7 @@ public final class SplashActivity extends Activity {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private static final int OPEN_PATCH = 11;
     private static final int SAVE_FILE = 12;
-    private static final int MAX_EXPORT = 8 * 1024 * 1024;
+    private static final int MAX_WAV_BYTES = 44 + 60 * 44100 * 2 * 2;
     private static final int MAX_PATCH = 500000;
     private static final String CSP = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; media-src blob: data:; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; base-uri 'none'\">";
 
@@ -157,7 +157,8 @@ public final class SplashActivity extends Activity {
 
     public final class FileBridge {
         @JavascriptInterface public void saveFile(String name, String mime, String base64) {
-            if (base64 == null || base64.length() > ((MAX_EXPORT + 2) / 3) * 4
+            int limit = "audio/wav".equals(mime) ? MAX_WAV_BYTES : MAX_PATCH;
+            if (base64 == null || base64.isEmpty() || base64.length() > ((limit + 2) / 3) * 4
                     || !("audio/wav".equals(mime) || "application/json".equals(mime))) {
                 runOnUiThread(new Runnable() { @Override public void run() { reportSave("error"); } });
                 return;
@@ -174,10 +175,21 @@ public final class SplashActivity extends Activity {
     private void prepareExport(String name, String mime, String encoded) {
         File temporary = null;
         try {
-            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
-            if (bytes.length == 0 || bytes.length > MAX_EXPORT) throw new IOException("Unsupported size");
             temporary = File.createTempFile("splash-", ".part", getCacheDir());
-            try (OutputStream out = new FileOutputStream(temporary)) { out.write(bytes); }
+            try (OutputStream out = new FileOutputStream(temporary)) {
+                // FileReader produces unwrapped Base64. Each slice ends on a quartet
+                // boundary so long clips need only a small temporary decoding buffer.
+                int limit = "audio/wav".equals(mime) ? MAX_WAV_BYTES : MAX_PATCH;
+                int decodedSize = 0;
+                for (int offset = 0; offset < encoded.length(); offset += 32768) {
+                    int end = Math.min(offset + 32768, encoded.length());
+                    byte[] bytes = Base64.decode(encoded.substring(offset, end), Base64.NO_WRAP);
+                    decodedSize += bytes.length;
+                    if (decodedSize > limit) throw new IOException("Unsupported size");
+                    out.write(bytes);
+                }
+                if (decodedSize == 0) throw new IOException("Empty file");
+            }
             final File ready = temporary;
             runOnUiThread(new Runnable() { @Override public void run() {
                 if (isFinishing() || isDestroyed()) { ready.delete(); return; }

@@ -17,7 +17,8 @@ if [[ -e /dev/kvm ]]; then sudo chmod a+rw /dev/kvm; fi
 "$sdk/sdkmanager" "$image" 'emulator' 'platform-tools' 'build-tools;35.0.0'
 echo no | "$sdk/avdmanager" create avd --name splash-smoke --package "$image" --force
 test_apk=dist/Splash-Composer-Android.apk
-echo '3789b928bd2d1ecc136e826a05d54a353190f0ee4ee39605094d86d62481f05c  dist/Splash-Composer-Android.apk' | sha256sum --check
+(cd dist && sha256sum --check Splash-Composer-Android.sha256)
+echo '3789b928bd2d1ecc136e826a05d54a353190f0ee4ee39605094d86d62481f05c  ci-fixtures/Splash-Composer-v1.apk' | sha256sum --check
 "$tools/apksigner" verify --verbose "$test_apk"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 emulator="$ANDROID_HOME/emulator/emulator"
@@ -53,7 +54,15 @@ adb shell input keyevent 82
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+adb install ci-fixtures/Splash-Composer-v1.apk
+adb shell dumpsys package garden.uniflora.splash | awk '/versionCode|versionName/'
+adb shell cmd package list packages -U garden.uniflora.splash > "$RUNNER_TEMP/pre-update-uid"
 adb install -r "$test_apk"
+adb shell cmd package list packages -U garden.uniflora.splash > "$RUNNER_TEMP/post-update-uid"
+cmp "$RUNNER_TEMP/pre-update-uid" "$RUNNER_TEMP/post-update-uid"
+adb shell dumpsys package garden.uniflora.splash | grep -F 'versionName=1.1.0'
+adb push ci-fixtures/Maximum.splash.json /sdcard/Download/Maximum.splash.json
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Maximum.splash.json
 adb shell svc wifi disable
 adb shell svc data disable
 adb logcat -c
