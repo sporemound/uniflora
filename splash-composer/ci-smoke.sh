@@ -67,8 +67,10 @@ adb install -r "$test_apk"
 adb shell cmd package list packages -U garden.uniflora.splash > "$RUNNER_TEMP/post-update-uid"
 cmp "$RUNNER_TEMP/pre-update-uid" "$RUNNER_TEMP/post-update-uid"
 adb shell dumpsys package garden.uniflora.splash | grep -F 'versionName=1.2.0'
-adb push ci-fixtures/Maximum.splash.json /sdcard/Download/Maximum.splash.json
-adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Maximum.splash.json
+for fixture in Maximum.splash.json PacketWet.splash.json PacketDry.splash.json; do
+  adb push "ci-fixtures/$fixture" "/sdcard/Download/$fixture"
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/$fixture"
+done
 adb shell svc wifi disable
 adb shell svc data disable
 adb logcat -c

@@ -120,6 +120,8 @@ def saved_wav(name,seconds,width,rate):
 
 
 def fresh_case():
+    for path in adb("shell","find","/sdcard/Download","-type","f","-iname","*.wav").splitlines():
+        if path: adb("shell","rm",path)
     adb("shell","pm","clear",PACKAGE)
     launch()
     named("load performance",scroll=1,tries=15)
@@ -176,25 +178,39 @@ def short_case():
     print(f"PASS: bypassing Packet Séance in the editor changed {differing:,} PCM samples.",flush=True)
 
 
-def max_case():
+def open_fixture(filename,title):
     go_top()
     tap(named("open patch",scroll=-1))
     wait_picker()
-    choose=lambda n: any('maximum.splash.json' in s for s in values(n)) and n.get('enabled')=='true'
+    choose=lambda n: any(filename.lower() in s for s in values(n)) and n.get("enabled")=="true"
     current=nodes()
     if not any(choose(n) and xy(n) for n in current):
         nav=find('Show roots',lambda n: any('show roots' in s or 'show locations' in s or s.endswith('drawer_layout') and n.get('clickable')=='true' for s in values(n)),tries=2)
         tap(nav)
         tap(named("downloads"))
-    tap(find("Maximum patch document",choose,tries=10))
+    tap(find(filename,choose,scroll=1,tries=10))
     go_top()
-    named("maximum",tries=12)
+    named(title,scroll=1,tries=12)
+
+
+def max_case():
+    open_fixture("Maximum.splash.json","maximum")
     saved_wav("max",60,2,44100)
+
+
+def packet_import_case():
+    open_fixture("PacketWet.splash.json","packet wet")
+    wet=saved_wav("imported-packet-processed",4.5,1,22050)
+    open_fixture("PacketDry.splash.json","packet dry")
+    dry=saved_wav("imported-packet-bypassed",4.5,1,22050)
+    different=sum(a!=b for a,b in zip(wet,dry))
+    assert different>100, different
+    print(f"PASS: two imported Packet Séance patches of identical score and duration produced {different:,} differing PCM sample values under processed and bypassed settings.",flush=True)
 
 
 if __name__=="__main__":
     errors=[]
-    for name,case in [("performance & custom duration",short_case),("maximum export",max_case)]:
+    for name,case in [("imported Packet A/B",packet_import_case),("performance & custom duration",short_case),("maximum export",max_case)]:
         print("Running",name,flush=True)
         try:
             fresh_case()
