@@ -30,3 +30,19 @@ jobs:
           path: splash-composer/out/Splash-Composer-unsigned.apk
           if-no-files-found: error
           retention-days: 7
+
+  android-smoke:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Splash-Composer-Android
+          path: splash-composer/out
+      - name: Install on Android and exercise the offline export
+        working-directory: splash-composer
+        run: bash ci-smoke.sh

@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+}
+
+android {
+    namespace 'garden.uniflora.splash'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'garden.uniflora.splash'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/splashAssets'))
+}
+
+def portable = layout.projectDirectory.file('../dist/Splash-Composer.html')
+tasks.register('stageSplashAssets', Sync) {
+    inputs.file(portable)
+    from(portable)
+    into(layout.buildDirectory.dir('generated/splashAssets'))
+}
+tasks.named('preBuild').configure { dependsOn 'stageSplashAssets' }
