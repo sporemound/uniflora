@@ -366,7 +366,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 
 </style>
   <style>
-.glitch-panel {
+.glitch-panel, .performance-panel {
   margin-top: 16px;
   padding: 8px clamp(12px,1.55vw,22px) 12px;
   border: 1px solid #9da798;
@@ -395,7 +395,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   cursor: pointer;
 }
 .glitch-enable input { width: 17px; height: 17px; margin: 0; }
-.glitch-panel button {
+.glitch-panel button, .performance-panel button {
   min-height: 44px;
   padding: 5px 12px;
   border: 1px solid #99a797;
@@ -404,8 +404,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   font-size: .9rem;
   font-weight: 600;
 }
-.glitch-panel button:enabled:hover { background: #e0e9d9; }
-.glitch-panel button[aria-pressed="true"] { color: white; background: var(--forest); }
+.glitch-panel button:enabled:hover, .performance-panel button:enabled:hover { background: #e0e9d9; }
+.glitch-panel button[aria-pressed="true"], .performance-panel button[aria-pressed="true"] { color: white; background: var(--forest); }
 .glitch-controls {
   display: grid;
   grid-template-columns: minmax(0,1.1fr) minmax(0,.75fr) minmax(0,1fr) minmax(235px,1.45fr);
@@ -422,10 +422,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .glitch-pattern label { flex: 1; min-width: 0; }
 .glitch-pattern button { flex: none; }
 .glitch-description { margin: 7px 0 0; color: #405347; font-size: .875rem; line-height: 1.4; }
+.performance-panel { margin: 0 0 16px; border-left: 4px solid var(--forest); }
+.performance-header, .performance-options, .performance-actions { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.performance-header { align-items: center; justify-content: space-between; }
+.performance-header h2 { margin: 0; font-size: 1.02rem; }
+.performance-options { align-items: end; margin-top: 4px; }
+.performance-options .c-field { flex: 1 1 190px; max-width: 22rem; }
+.performance-options select { height: 44px; }
+.performance-actions button { flex: 1 0 auto; }
+#performance-load { background: var(--forest); border-color: var(--forest); color: #fff; }
+#performance-load:hover { background: #365f4f; }
+#performance-description, #performance-feedback { margin: 7px 0 0; color: #405347; font-size: .875rem; }
+#performance-feedback:empty { margin: 0; }
 @media(max-width:780px) {
   .glitch-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:560px) {
+  .performance-options .c-field, .performance-actions { width: 100%; max-width: none; }
+  .performance-panel button { padding-inline: 9px; }
   .glitch-controls { gap: 7px 12px; }
   .glitch-controls .range-field, .glitch-pattern { grid-column: 1 / -1; }
 }
@@ -433,6 +447,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .glitch-header { gap: 3px 8px; }
   .glitch-actions { gap: 6px; }
 }
+
+</style>
+  <style>
+.cue-brief { border-top:1px solid #a3ac9c; margin-top:.7rem; }
+.cue-brief summary { cursor:pointer; padding:.8rem 0; font-size:.94rem; font-weight:650; }
+.cue-fields { display:grid; gap:.45rem; padding-bottom:.25rem; }
+.cue-fields label { font-weight:600; }
+.cue-fields textarea { width:100%; min-height:3.4rem; resize:vertical; box-sizing:border-box; font:inherit; line-height:1.4; padding:.5rem .6rem; color:var(--forest); background:#fafaf1; border:1px solid #879784; border-radius:3px; }
+.cue-fields p,.cue-fields output { margin:0; font-size:.9rem; line-height:1.4; }
+.cue-fields button { justify-self:start; margin-top:.3rem; }
 
 </style>
   
@@ -473,6 +497,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
       <p>Create a personal startup sound from an alternate 1990s timeline.</p>
       
     </div>
+    <section class="performance-panel" aria-labelledby="performance-heading">
+      <header class="performance-header">
+        <h2 id="performance-heading">Headless performances</h2>
+        <button type="button" id="performance-play" aria-pressed="false" disabled>Play current score</button>
+      </header>
+      <div class="performance-options">
+        <label class="c-field" for="performance-select">Performance
+          <select id="performance-select" aria-describedby="performance-description"></select>
+        </label>
+        <div class="performance-actions">
+          <button type="button" id="performance-load">Load performance</button>
+          <button type="button" id="performance-apply">Process my score</button>
+        </div>
+      </div>
+      <p id="performance-description"></p>
+      <p id="performance-feedback" role="status"></p>
+      <div id="cue-direction"></div>
+    </section>
     <div class="upper-deck">
       <section class="monitor-panel" aria-labelledby="monitor-heading">
         <div class="panel-head"><h2 id="monitor-heading"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>Signal monitor</h2><span class="vent" aria-hidden="true"></span></div>
@@ -481,15 +523,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
             <div class="phosphor-grid" aria-hidden="true"></div>
             <div class="monitor-top">
               <div class="monitor-titles">
-                <div class="timeline-label" id="world-year">1995</div>
-                <h2 id="screen-title">Phosphor Wake</h2>
-                <div class="screen-metadata" id="screen-format">8-bit PCM · 22.05 kHz</div>
+                <div class="timeline-label" id="world-year">Timeline / 1997</div>
+                <h2 id="screen-title">Glass Cathedral</h2>
+                <div class="screen-metadata" id="screen-format">12-bit PCM · 22.05 kHz · Stereo</div>
               </div>
               <canvas id="art" aria-hidden="true"></canvas>
             </div>
             <div class="signal-strip">
               <canvas id="wave" role="img" aria-label="Waveform of the current composition"></canvas>
-              <div class="scope-time"><span aria-hidden="true">0.00</span><span id="time-readout">7.60 s</span></div>
+              <div class="scope-time"><span aria-hidden="true">0.00</span><span id="time-readout">0.0 / 12.0 s</span></div>
             </div>
           </div>
         </div>
@@ -505,14 +547,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
         <div class="composition-body">
           <div class="duration-control">
             <label for="duration-seconds">Total duration</label>
-            <div class="duration-number"><input id="duration-seconds" aria-describedby="duration-help" type="number" min="1" max="60" step=".1" value="7.6" inputmode="decimal"><span aria-hidden="true">s</span></div>
-            <label class="range-field duration-slider"><input type="range" id="duration" aria-label="Total duration in seconds" aria-describedby="duration-help" min="1" max="60" step=".1" value="7.6"></label>
+            <div class="duration-number"><input id="duration-seconds" aria-describedby="duration-help" type="number" min="1" max="60" step=".1" value="12" inputmode="decimal"><span aria-hidden="true">s</span></div>
+            <label class="range-field duration-slider"><input type="range" id="duration" aria-label="Total duration in seconds" aria-describedby="duration-help" min="1" max="60" step=".1" value="12"></label>
             <div class="duration-detail"><span id="duration-help">1–60 seconds, including the effect tails.</span><button id="duration-reset" type="button" hidden>Use timeline length</button></div>
           </div>
           <label class="c-field select-field wide">Timeline<select id="world" aria-describedby="world-description"></select></label>
           <p id="world-description" class="timeline-note"></p>
           <div class="c-row">
-            <label class="c-field">Patch name<input id="patch-title" type="text" maxlength="80" autocomplete="off" value="Phosphor Wake"></label>
+            <label class="c-field">Patch name<input id="patch-title" type="text" maxlength="80" autocomplete="off" value="Glass Cathedral"></label>
             <label class="c-field">Seed<input id="seed" type="number" min="0" max="4294967295" step="1" inputmode="numeric" value="1995"></label>
           </div>
           <label class="roll"><input type="checkbox" id="roll-seed" checked> New seed on generate</label>
@@ -521,9 +563,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
             <label class="c-field select-field">Mode<select id="mode"></select></label>
           </div>
           <div class="preferences">
-            <label class="range-field" for="tempo"><span>Tempo <output id="tempo-value" for="tempo">88 BPM</output></span><input type="range" id="tempo" min="48" max="160" step="1" value="88"></label>
-            <label class="range-field" for="variation"><span>Variation <output id="variation-value" for="variation">48%</output></span><input type="range" id="variation" min="0" max="1" step=".01" value=".48"></label>
-            <label class="range-field" for="density"><span>Density <output id="density-value" for="density">55%</output></span><input type="range" id="density" min="0" max="1" step=".01" value=".55"></label>
+            <label class="range-field" for="tempo"><span>Tempo <output id="tempo-value" for="tempo">80 BPM</output></span><input type="range" id="tempo" min="48" max="160" step="1" value="80"></label>
+            <label class="range-field" for="variation"><span>Variation <output id="variation-value" for="variation">55%</output></span><input type="range" id="variation" min="0" max="1" step=".01" value=".55"></label>
+            <label class="range-field" for="density"><span>Density <output id="density-value" for="density">61%</output></span><input type="range" id="density" min="0" max="1" step=".01" value=".61"></label>
           </div>
           <p class="generation-hint">Variation and density shape the next score.</p>
         </div>
@@ -533,15 +575,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
       <header class="glitch-header">
         <h2 id="glitch-heading">Glitch processing</h2>
         <div class="glitch-actions">
-          <label class="glitch-enable"><input type="checkbox" id="glitch-enabled"> Enable glitch</label>
+          <label class="glitch-enable"><input type="checkbox" id="glitch-enabled" checked> Enable glitch</label>
           <button type="button" id="glitch-preview" aria-pressed="false" disabled>Play preview</button>
         </div>
       </header>
-      <fieldset id="glitch-controls" class="glitch-controls" aria-label="Glitch settings" disabled>
+      <fieldset id="glitch-controls" class="glitch-controls" aria-label="Glitch settings">
         <label class="c-field">Effect<select id="glitch-mode" aria-describedby="glitch-description"></select></label>
         <label class="c-field">Edit grid<select id="glitch-rate"></select></label>
-        <label class="range-field" for="glitch-mix"><span>Wet mix <output id="glitch-mix-value" for="glitch-mix">65%</output></span>
-          <input type="range" id="glitch-mix" min="0" max="1" step=".01" value=".65">
+        <label class="range-field" for="glitch-mix"><span>Wet mix <output id="glitch-mix-value" for="glitch-mix">90%</output></span>
+          <input type="range" id="glitch-mix" min="0" max="1" step=".01" value=".90">
         </label>
         <div class="glitch-pattern">
           <label class="c-field">Pattern seed<input type="number" id="glitch-seed" min="0" max="4294967295" step="1" inputmode="numeric" required value="1995"></label>
@@ -1650,10 +1692,272 @@ function scoreFor(patch,plan,seed=patch.seed) {
 
 return {FORMS,planForm,scoreFor};
 })();
+modules["performance-dsp.mjs"]=(()=>{
+// Normalized boundaries keep the performance aligned with every exported length.
+const PERFORMANCE_PHASES = Object.freeze([
+  {id:'opening', start:0, end:.16},
+  {id:'buildup', start:.16, end:.50},
+  {id:'rupture', start:.50, end:.70},
+  {id:'recovery', start:.70, end:.86},
+  {id:'restored', start:.86, end:1}
+]);
+
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const smooth = x => x * x * (3 - 2 * x);
+const TAU = Math.PI * 2;
+
+function sceneAmount(t) {
+  if (t <= .16 || t >= .86) return 0;
+  if (t < .5) return .78 * smooth((t - .16) / .34);
+  if (t < .61) return .78 + .22 * smooth((t - .50) / .11);
+  if (t <= .70) return 1;
+  return 1 - smooth((t - .70) / .16);
+}
+
+function seededRng(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let n = Math.imul(state ^ (state >>> 15), state | 1);
+    n ^= n + Math.imul(n ^ (n >>> 7), n | 61);
+    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function interpolate(buffer, index) {
+  index = clamp(index, 0, buffer.length - 2);
+  const head = Math.floor(index);
+  return buffer[head] + (index - head) * (buffer[head + 1] - buffer[head]);
+}
+
+function renderCathedral(left, right, sr, cell, mix, seed) {
+  const rng = seededRng(seed ^ 0xc44ed001);
+  const grain = Math.max(6, Math.round(Math.min(clamp(.86 * cell, .063 * sr, .21 * sr), left.length * .10)));
+  const hop = Math.max(2, Math.round(grain / 4));
+  const span = Math.ceil(Math.max(2.03 * grain + 4, Math.min(1.1 * sr, 2.6 * cell, left.length * .37)));
+  const historyL = new Float32Array(span), historyR = new Float32Array(span);
+  const banks = Array.from({length:2}, () => ({
+    l:new Float32Array(span), r:new Float32Array(span)
+  }));
+  const grains = Array.from({length:5}, () => ({age:grain, bank:null}));
+  const harmony = [.5, 1, 1.498307, 2];
+  const limit = Math.ceil((left.length - 1) * .86);
+  let write = 0, captureAt = 0, grainAt = 0, bankId = 1, voice = 0;
+  for (let i = 0; i < limit; i++) {
+    const dryL = left[i], dryR = right[i];
+    historyL[write] = dryL; historyR[write] = dryR;
+    if (++write === span) write = 0;
+    if (i === captureAt) {
+      bankId ^= 1;
+      const bank = banks[bankId];
+      // Read the previous chord in chronological order. A bank stays untouched
+      // until every grain still referencing it has finished its release.
+      bank.l.set(historyL.subarray(write)); bank.l.set(historyL.subarray(0,write), span - write);
+      bank.r.set(historyR.subarray(write)); bank.r.set(historyR.subarray(0,write), span - write);
+      captureAt += i === 0 ? Math.min(grain, Math.max(1, Math.round(left.length * .11)))
+                            : Math.max(grain + 1, Math.round(Math.min(cell * (rng() < .6 ? 1 : 2), left.length * .16)));
+    }
+    if (i === grainAt) {
+      const bank = banks[bankId], g = grains[voice];
+      const ratio = harmony[(voice + Math.floor(rng() * 3)) % harmony.length];
+      const reverse = i / left.length > .50 && rng() < .27;
+      const headroom = Math.max(0, Math.floor(span - grain * ratio - 2));
+      // Prefer an audible portion of the capture over silence before an attack.
+      let origin = 0, strongest = -1;
+      for (let probe = 0; probe < 5; probe++) {
+        const candidate = Math.floor(rng() * (headroom + 1));
+        const center = candidate + Math.floor(grain * ratio * .47);
+        const level = Math.abs(bank.l[center]) + Math.abs(bank.r[center]);
+        if (level > strongest) { strongest = level; origin = candidate; }
+      }
+      g.bank = bank; g.age = 0; g.speed = reverse ? -ratio : ratio;
+      g.pos = reverse ? origin + (grain - 1) * ratio : origin;
+      g.pan = (voice % 2 ? 1 : -1) * (.16 + .26 * rng());
+      voice = (voice + 1) % grains.length;
+      grainAt += hop;
+    }
+    let bloomL = 0, bloomR = 0;
+    for (const g of grains) {
+      if (g.age >= grain) continue;
+      const u = g.age / grain;
+      const hump = 4 * u * (1 - u), gain = .60 * hump * hump;
+      bloomL += interpolate(g.bank.l, g.pos) * gain * (1 - g.pan);
+      bloomR += interpolate(g.bank.r, g.pos) * gain * (1 + g.pan);
+      g.pos += g.speed; g.age++;
+    }
+    const amount = sceneAmount(i / (left.length - 1));
+    if (amount) {
+      const wet = mix * amount;
+      left[i] = dryL + wet * (bloomL - .85 * dryL);
+      right[i] = dryR + wet * (bloomR - .85 * dryR);
+    }
+  }
+}
+
+function readDelay(ring, write, lag) {
+  let at = write - lag;
+  if (at < 0) at += ring.length;
+  const head = Math.floor(at);
+  const next = head + 1 === ring.length ? 0 : head + 1;
+  return ring[head] + (at - head) * (ring[next] - ring[head]);
+}
+
+function renderUndertow(left, right, sr, cell, mix, seed) {
+  const rng = seededRng(seed ^ 0x706f1ab5);
+  const cycle = Math.max(2, Math.min(clamp(cell * (1.5 + rng() * 1.35), .080 * sr, 1.38 * sr), left.length * .43));
+  const anchor = Math.max(1, Math.min(clamp((.11 + rng() * .20) * cell, sr * .009, sr * .16), left.length * .045));
+  const stereoLag = sr * (.0017 + .005 * rng());
+  const span = Math.ceil(anchor + .89 * cycle + stereoLag + 5);
+  const ringL = new Float32Array(span), ringR = new Float32Array(span);
+  const depth = .61 + .22 * rng(), w = 1 / cycle;
+  const filter = 1 - Math.exp(-TAU * (1000 + rng() * 1250) / sr);
+  const limit = Math.ceil((left.length - 1) * .86);
+  let phase = rng(), write = 0, toneL = 0, toneR = 0;
+  for (let i = 0; i < limit; i++) {
+    const dryL = left[i], dryR = right[i];
+    const amount = sceneAmount(i / (left.length - 1));
+    // The two overlapping heads accumulate delay, dropping in pitch without a
+    // discontinuous jump when either one rewinds to the top of its loop.
+    let other = phase + .5;
+    if (other >= 1) other--;
+    const headMix = .5 - .5 * Math.cos(TAU * phase);
+    const excursion = cycle * depth * (.13 + .87 * amount);
+    const lagA = anchor + phase * excursion, lagB = anchor + other * excursion;
+    const aL = readDelay(ringL, write, lagA), bL = readDelay(ringL, write, lagB);
+    const aR = readDelay(ringR, write, lagA + stereoLag), bR = readDelay(ringR, write, lagB + stereoLag);
+    const tapL = bL + headMix * (aL - bL), tapR = bR + headMix * (aR - bR);
+    toneL += filter * (tapL - toneL); toneR += filter * (tapR - toneR);
+    const feedback = .15 + .56 * amount;
+    ringL[write] = dryL + feedback * (.70 * toneL + .30 * toneR);
+    ringR[write] = dryR + feedback * (.70 * toneR + .30 * toneL);
+    if (amount) {
+      const wet = mix * amount;
+      left[i] = dryL + wet * (.85 * toneL - .87 * dryL);
+      right[i] = dryR + wet * (.85 * toneR - .87 * dryR);
+    }
+    phase += w;
+    if (phase >= 1) phase--;
+    if (++write === span) write = 0;
+  }
+}
+
+// Interactive Multimedia Association DVI/IMA 4-bit adaptive differential PCM.
+// A byte below holds one left nibble and one right nibble for the same frame.
+const imaSteps = new Int16Array([
+  7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,
+  88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,
+  598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,
+  3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,
+  12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767
+]);
+const imaIndex = [-1,-1,-1,-1,2,4,6,8];
+
+function decodeNibble(code, state) {
+  const step = imaSteps[state.index];
+  let delta = step >> 3;
+  if (code & 4) delta += step;
+  if (code & 2) delta += step >> 1;
+  if (code & 1) delta += step >> 2;
+  state.predictor = clamp(state.predictor + (code & 8 ? -delta : delta), -32768, 32767);
+  state.index = clamp(state.index + imaIndex[code & 7], 0, 88);
+  return state.predictor;
+}
+
+function encodeNibble(sample, state) {
+  let delta = sample - state.predictor;
+  let code = delta < 0 ? 8 : 0;
+  delta = Math.abs(delta);
+  const step = imaSteps[state.index];
+  if (delta >= step) { code |= 4; delta -= step; }
+  if (delta >= (step >> 1)) { code |= 2; delta -= step >> 1; }
+  if (delta >= (step >> 2)) code |= 1;
+  decodeNibble(code, state);
+  return code;
+}
+
+const pcm16 = sample => clamp(Math.round(32768 * sample), -32768, 32767);
+
+function renderPacket(left, right, sr, cell, mix, seed) {
+  const route = seededRng(seed ^ 0x31a461b5), damage = seededRng(seed ^ 0x929f6d63);
+  const frames = Math.max(8, Math.round(clamp(cell / 8, .007 * sr, .036 * sr)));
+  const history = Array.from({length:16}, () => ({
+    bytes:new Uint8Array(frames), count:0, peak:0, predL:0, predR:0, indexL:0, indexR:0
+  }));
+  const encL = {predictor:0,index:0}, encR = {predictor:0,index:0};
+  const decL = {predictor:0,index:0}, decR = {predictor:0,index:0};
+  const fade = Math.max(1, Math.round(.002 * sr));
+  const dcFilter = 1 - Math.exp(-TAU * 32 / sr);
+  const limit = Math.ceil((left.length - 1) * .86);
+  let dcL = 0, dcR = 0, lastL = 0, lastR = 0, grid = -1, phraseBack = 1;
+  let offset = 0, block = 0, peakFollower = .001;
+  while (offset < limit) {
+    const current = history[block % history.length];
+    const n = Math.min(frames, limit - offset);
+    current.count = n; current.peak = 0;
+    current.predL = encL.predictor = pcm16(left[offset]);
+    current.predR = encR.predictor = pcm16(right[offset]);
+    current.indexL = encL.index; current.indexR = encR.index;
+    for (let j = 0; j < n; j++) {
+      const l = left[offset + j], r = right[offset + j];
+      current.peak = Math.max(current.peak, Math.abs(l), Math.abs(r));
+      current.bytes[j] = encodeNibble(pcm16(l), encL) | (encodeNibble(pcm16(r), encR) << 4);
+    }
+    const amount = sceneAmount((offset + .5 * n) / (left.length - 1));
+    const step = Math.floor(offset / cell);
+    if (step !== grid) { grid = step; phraseBack = 2 + Math.floor(route() * 12); }
+    const accent = current.peak / Math.max(.0001, current.peak, peakFollower);
+    peakFollower = Math.max(current.peak, peakFollower * .92);
+    const repairChance = amount * amount * (.36 + .55 * accent);
+    const displaced = block > 1 && route() < repairChance;
+    const back = Math.min(block, route() < .5 ? 1 : phraseBack);
+    const src = displaced ? history[(block - back) % history.length] : current;
+    const corrupt = displaced && damage() < .32 + .52 * amount;
+    const repeat = corrupt ? Math.max(4, Math.floor(src.count * (.08 + .55 * damage()))) : src.count;
+    const shift = corrupt ? Math.floor(damage() * (src.count - repeat + 1)) : 0;
+    // Packet displacement can leave one decoder integrating codes from an
+    // unrelated predictor and step index. Range-limit these damaged headers.
+    const active = Math.max(current.peak, src.peak);
+    const drift = corrupt ? active * 9200 * amount : 0;
+    decL.predictor = clamp(Math.round(src.predL + (damage() * 2 - 1) * drift), -32768, 32767);
+    decR.predictor = clamp(Math.round(src.predR + (damage() * 2 - 1) * drift), -32768, 32767);
+    decL.index = clamp(src.indexL + (corrupt ? Math.floor(damage() * 19) - 7 : 0), 0, 88);
+    decR.index = clamp(src.indexR + (corrupt ? Math.floor(damage() * 19) - 7 : 0), 0, 88);
+    const edgeL = lastL, edgeR = lastR;
+    const ceiling = Math.min(.92, 1.9 * active);
+    for (let j = 0; j < n; j++) {
+      const byte = src.bytes[shift + j % repeat];
+      const a = decodeNibble(byte & 15, decL) / 32768;
+      const b = decodeNibble(byte >>> 4, decR) / 32768;
+      dcL += dcFilter * (a - dcL); dcR += dcFilter * (b - dcR);
+      const ramp = smooth(Math.min(1, j / fade));
+      lastL = edgeL + ramp * (clamp(a - dcL, -ceiling, ceiling) - edgeL);
+      lastR = edgeR + ramp * (clamp(b - dcR, -ceiling, ceiling) - edgeR);
+      const i = offset + j, wet = mix * sceneAmount(i / (left.length - 1));
+      if (wet) {
+        left[i] += wet * (lastL - left[i]);
+        right[i] += wet * (lastR - right[i]);
+      }
+    }
+    offset += n; block++;
+  }
+}
+
+function applyPerformance(left, right, sampleRate, cellFrames, mode, mix, seed) {
+  if (!mix || left.length < 2) return;
+  if (mode === 'cathedral') renderCathedral(left, right, sampleRate, cellFrames, mix, seed);
+  if (mode === 'packet') renderPacket(left, right, sampleRate, cellFrames, mix, seed);
+  if (mode === 'undertow') renderUndertow(left, right, sampleRate, cellFrames, mix, seed);
+}
+
+return {PERFORMANCE_PHASES,applyPerformance};
+})();
 modules["glitch.mjs"]=(()=>{
+const {applyPerformance}=modules["performance-dsp.mjs"];
+
 const GLITCH_MODES = Object.freeze({
   stutter: 'Buffer repeat', reverse: 'Reverse slices', hold: 'Sample hold',
-  dropout: 'Dropouts', scatter: 'Scatter'
+  dropout: 'Dropouts', scatter: 'Scatter',
+  cathedral: 'Glass Cathedral', packet: 'Packet Séance', undertow: 'Undertow ROM'
 });
 const GLITCH_RATES = Object.freeze(['1/4', '1/8', '1/16', '1/32']);
 const MAX_GLITCH_SEED = 0xffffffff;
@@ -1683,6 +1987,11 @@ function applyGlitch(left, right, sampleRate, tempo, glitch) {
   const rate = GLITCH_RATES.includes(glitch.rate) ? glitch.rate : DEFAULT_GLITCH.rate;
   const bpm = Number.isFinite(tempo) ? Math.max(48, Math.min(160, tempo)) : 88;
   const cellFrames = Math.max(8, sampleRate * 60 / bpm * 4 / Number(rate.slice(2)));
+  if (mode === 'cathedral' || mode === 'packet' || mode === 'undertow') {
+    const seed = Number.isInteger(glitch.seed) ? glitch.seed : DEFAULT_GLITCH.seed;
+    applyPerformance(left, right, sampleRate, cellFrames, mode, mix, seed);
+    return;
+  }
   const capacity = Math.min(left.length, Math.ceil(cellFrames));
   const sourceL = new Float32Array(capacity), sourceR = new Float32Array(capacity);
   const random = patternRandom(Number.isInteger(glitch.seed) ? glitch.seed : DEFAULT_GLITCH.seed);
@@ -1765,6 +2074,7 @@ function readPatch(text) {
     && allowed(s.mode, MODES) && between(s.duration, MIN_DURATION, MAX_DURATION) && between(s.tempo, 48, 160) && between(s.variation, 0, 1)
     && between(s.density, 0, 1), 'composition preferences');
   requireField(s.durationCustomized === undefined || typeof s.durationCustomized === 'boolean', 'duration preference');
+  requireField(s.cueText === undefined || string(s.cueText, 320), 'performance cue');
   const durationCustomized = s.durationCustomized ?? (s.duration !== worldDefaults(s.world).duration);
   const fx = s.fx;
   requireField(fx && allowed(fx.bitDepth, [8, 12, 16]) && allowed(fx.sampleRate, [11025, 22050, 44100]) &&
@@ -1812,7 +2122,7 @@ function readPatch(text) {
     });
     requireField(boundary===1,'arrangement length');arrangement={id:a.id,sections};
   }
-  return {durationCustomized,model,form,audioSeed,glitch:only(glitch,['enabled','mode','mix','rate','seed']),randomization:only(randomization,['target','layer','amount']),
+  return {...(s.cueText===undefined?{}:{cueText:s.cueText}),durationCustomized,model,form,audioSeed,glitch:only(glitch,['enabled','mode','mix','rate','seed']),randomization:only(randomization,['target','layer','amount']),
     ...(arrangement?{arrangement}:{}),...only(s,['version','title','seed','world','duration','tempo','mode','root','density','variation']),
     fx:only(fx,['bitDepth','sampleRate','grain','space','echo','delayMs','feedback','decay','master']),tracks};
 }
@@ -2190,7 +2500,10 @@ const descriptions = {
   reverse:'Turns short slices backwards on the selected grid.',
   hold:'Holds individual samples to give selected slices a coarse digital edge.',
   dropout:'Cuts brief holes in the mix on the selected grid.',
-  scatter:'Alternates repeats, reversals, held samples and dropouts within one pattern.'
+  scatter:'Alternates repeats, reversals, held samples and dropouts within one pattern.',
+  cathedral:'Freezes bits of the chord into stereo grains an octave and a fifth apart, then releases the original sound.',
+  packet:'Breaks the signal into 4-bit ADPCM packets. Repeats and displaced packets fracture the middle of the phrase.',
+  undertow:'Slows and bends the playback head while filtered echoes cross between channels, then restores the original sound.'
 };
 
 function mountGlitch({getState, onEdit}) {
@@ -2248,6 +2561,313 @@ function mountGlitch({getState, onEdit}) {
 }
 
 return {mountGlitch};
+})();
+modules["performance-scores.mjs"]=(()=>{
+const {createPatch}=modules["composer.mjs"];
+const {planForm}=modules["forms.mjs"];
+const {neuralPhrase}=modules["neural.mjs"];
+
+const scenes = [
+  {id:'cathedral', title:'Glass Cathedral', duration:12, seed:1995,
+    description:'A four-note glass bell opens a vaulted choir. Its upper notes hang in the room until the original bell cuts through.',
+    stages:['Bell', 'Choir', 'Glass cloud', 'Bell returns']},
+  {id:'packet', title:'Packet Séance', duration:9.6, seed:4093,
+    description:'A dotted FM call passes between two speakers. The reply breaks into damaged packets, then locks onto the opening call.',
+    stages:['Call', 'Missing reply', 'Packet storm', 'Lock']},
+  {id:'undertow', title:'Undertow ROM', duration:12.8, seed:8086,
+    description:'A low four-note figure answers a hydrophone ping. The bass bends under its echoes and resurfaces at half speed.',
+    stages:['Sounding', 'Descent', 'Undertow', 'Surface']}
+];
+
+// Score positions and lengths are expressed in beats. A pitch array is a chord;
+// roll is the delay in beats between successive attacks in that chord.
+function lane(name,instrument,controls,events,roll=0) {
+  const [gain,pan,attack,release,brightness,send] = controls;
+  return {name,instrument,gain,pan,attack,release,brightness,send,events,roll};
+}
+
+const cathedral = {
+  world:'glasshouse', root:2, mode:'Lydian', tempo:80, beats:16, form:'reprise', bounds:[0,.27,.78,.962,1],
+  mix:.90, rate:'1/8',
+  fx:{bitDepth:12,sampleRate:22050,grain:.31,space:.82,echo:.36,delayMs:378,feedback:.49,decay:4.3,master:.94},
+  lanes:[
+    lane('Silver bell','bell',[.83,-.31,.035,.34,.92,.69],[
+      [0,.60,74,.99],[.68,.50,81,.85],[1.17,.43,80,.72],[1.72,.90,76,.87],
+      [4.12,.28,78,.57],[5.17,.52,85,.73],[7.36,.32,83,.74],[8.64,.42,88,.92],
+      [10.01,.62,[81,90],.79],[11.30,.55,88,.68],
+      [13.4,.54,74,.99],[14.02,.4,81,.86],[14.46,.36,80,.75],[14.98,.46,76,.85]
+    ]),
+    lane('Felt hammers','epiano',[.76,.17,.06,.33,.57,.50],[
+      [.06,1.36,[50,57,64,66],.78],[2.67,.74,[47,54,61,69],.67],
+      [4.08,1.42,[52,59,66,68],.72],[6.32,.86,[49,56,63,71],.70],
+      [8.46,1.38,[47,54,61,69],.85],[10.2,.72,[52,59,68,73],.77],
+      [12.23,.44,[57,64,71],.56],[13.43,1.65,[50,57,64,66,73],.89]
+    ],.044),
+    lane('Gallery choir','choir',[.68,-.09,.63,.64,.64,.66],[
+      [1.47,1.56,[66,69],.47],[3.58,1.73,[64,71],.60],[5.44,1.40,[66,73],.73],
+      [7.55,1.69,[68,71,76],.83],[9.41,1.61,[69,73,78],.89],
+      [11.06,.90,[68,76],.54],[13.48,1.61,[66,69,76],.76]
+    ],.055),
+    lane('Bowed pedal','strings',[.70,.08,.42,.42,.37,.50],[
+      [.78,2.20,50,.61],[3.03,1.24,47,.64],[4.16,2.09,52,.70],[6.27,1.21,49,.59],
+      [8.33,2.05,47,.81],[10.45,1.62,45,.72],[13.31,2.00,[50,57],.77]
+    ]),
+    lane('High window','glass',[.47,.65,.17,.41,.84,.81],[])
+  ],
+  ornament:{lane:4,role:0,windows:[[3.4,5.1,3,[76,78,81,85]],[6.7,9.0,4,[78,80,83,88]],[9.3,11.8,5,[81,83,85,90]]]}
+};
+
+const packet = {
+  world:'lunar', root:6, mode:'Dorian', tempo:125, beats:20, form:'breakdown', bounds:[0,.27,.43,.80,.957,1],
+  mix:.91, rate:'1/16',
+  fx:{bitDepth:8,sampleRate:22050,grain:.57,space:.39,echo:.27,delayMs:180,feedback:.32,decay:1.65,master:.95},
+  lanes:[
+    lane('Transmit key','mallet',[.97,-.48,.014,.11,.94,.34],[
+      [0,.24,66,1],[.75,.12,66,.58],[1,.32,73,.90],[1.75,.17,76,.80],[2,.51,69,.93],
+      [4,.21,66,.87],[4.75,.12,66,.57],[5,.33,73,.84],
+      [8.62,.15,66,.61],[9,.19,73,.69],[9.75,.15,76,.77],[10,.23,78,.88],
+      [11,.23,73,.81],[11.72,.15,73,.59],[12,.19,81,.91],[12.375,.105,81,.6],
+      [12.75,.11,78,.75],[13.00,.11,76,.86],[13.25,.10,73,.68],[13.5,.10,69,.54],
+      [16.91,.24,66,1],[17.66,.12,66,.65],[17.91,.32,73,.91],[18.66,.17,76,.79],[18.91,.34,69,.87]
+    ]),
+    lane('Reply carrier','epiano',[.76,.47,.018,.14,.82,.30],[
+      [2.65,.25,76,.75],[3,.40,73,.86],[3.65,.16,69,.64],[4.05,.38,66,.83],
+      [5.62,.14,78,.70],[6.4,.13,73,.48],[7.21,.11,69,.40],
+      [8.15,.20,71,.60],[9.36,.2,69,.70],[10.42,.25,73,.85],
+      [11.38,.15,78,.88],[12.08,.31,[76,81],.85],[13.67,.27,[73,78],.78],
+      [15.05,.32,66,.60],[16.92,1.35,[54,61,64,69],.83],[18.8,.39,80,.77]
+    ],.026),
+    lane('Clock divider','bass',[.94,.015,.016,.14,.51,.14],[
+      [0,.38,42,.96],[1.51,.27,49,.73],[2,.59,45,.88],[3.52,.25,47,.65],
+      [4,.41,42,.92],[4.9,.26,49,.69],[8.6,.38,42,.75],[9.48,.32,45,.74],
+      [10,.39,47,.92],[11,.30,52,.85],[12,.72,49,.97],[13.35,.20,50,.71],
+      [13.72,.28,49,.79],[14,.59,47,.90],[16.91,1.47,42,.98]
+    ]),
+    lane('Relay organ','reed',[.59,.19,.19,.24,.61,.43],[
+      [.16,.57,[57,64],.62],[2.1,.75,[57,61],.71],[4.1,.62,[59,64],.60],
+      [9.8,.32,64,.5],[10.44,.58,[59,66],.69],[12.0,.97,[61,69,76],.78],
+      [13.58,.44,[64,73],.67],[16.96,1.51,[57,63,68],.72]
+    ],.03),
+    lane('Packet bleeps','bell',[.43,.64,.014,.08,.86,.20],[])
+  ],
+  ornament:{lane:4,role:1,windows:[[2.4,4.9,3,[73,76,78,81]],[8.6,11.6,5,[73,78,80,85]],[11.8,14.4,8,[76,78,81,85]]]}
+};
+
+const undertow = {
+  world:'tidal', root:4, mode:'Phrygian', tempo:75, beats:16, form:'reprise', bounds:[0,.28,.73,.958,1],
+  mix:.91, rate:'1/8',
+  fx:{bitDepth:12,sampleRate:22050,grain:.49,space:.68,echo:.52,delayMs:595,feedback:.55,decay:3.45,master:.96},
+  lanes:[
+    lane('Pressure bass','bass',[.98,.015,.045,.22,.57,.24],[
+      [.02,.65,40,1],[.9,.34,47,.83],[1.50,.23,41,.76],[1.87,.87,40,.98],
+      [3.31,.43,38,.69],[4.11,.84,41,.87],[5.47,.36,48,.77],[6.04,1.04,43,.91],
+      [7.93,.51,40,.91],[8.51,.31,47,.74],[9.05,1.13,41,.96],[10.39,.48,38,.82],
+      [11.52,.65,36,.85],[12.00,1.03,40,.98],[13.31,.5,47,.83],[14.19,.34,41,.77],[14.73,.66,40,.98]
+    ]),
+    lane('Hydrophone','glass',[.82,.51,.035,.47,.88,.88],[
+      [.13,.39,76,.95],[1.03,.42,71,.69],[1.53,.42,77,.81],[2.07,.56,76,.68],
+      [4.42,.26,72,.78],[5.21,.39,77,.79],[7.58,.43,71,.65],[8.79,.54,79,.91],
+      [10.18,.44,83,.78],[11.48,.31,77,.70],[13.42,.48,76,.83],[14.48,.51,71,.67]
+    ]),
+    lane('Flooded strings','strings',[.71,-.27,.53,.51,.34,.63],[
+      [.56,2.00,[47,55],.53],[3.45,1.38,[50,57],.71],[4.9,1.34,[53,60],.71],
+      [6.63,1.44,[55,62],.71],[8.22,1.79,[53,60,64],.85],[10.14,1.40,[50,57,65],.83],
+      [12.10,1.20,47,.43],[13.99,1.25,[47,55,59],.71]
+    ],.078),
+    lane('Breath column','choir',[.59,.13,.66,.58,.31,.76],[
+      [2.7,1.48,59,.56],[5.14,2.16,60,.64],[7.53,1.7,[59,65],.74],[9.3,1.78,[62,67],.74],
+      [11.55,.7,60,.52],[13.9,1.2,[59,64],.64]
+    ],.10),
+    lane('Ice knocks','mallet',[.66,-.67,.024,.18,.61,.75],[])
+  ],
+  ornament:{lane:4,role:2,windows:[[2.32,4.7,4,[52,59,65,67]],[5.0,8.15,5,[53,60,65,71]],[8.27,11.45,6,[52,59,65,72]]]}
+};
+
+const recipes = {cathedral,packet,undertow};
+const PERFORMANCES=scenes.map(scene=>{
+  const {mix,rate,tempo}=recipes[scene.id];
+  return {...scene,mix,rate,tempo};
+});
+
+function metadata(id) {
+  const info = PERFORMANCES.find(scene=>scene.id===id);
+  if (!info) throw new RangeError('Unknown performance');
+  return info;
+}
+
+function getPerformanceGlitch(id,seed) {
+  const info=metadata(id), recipe=recipes[id];
+  return {enabled:true, mode:id, mix:recipe.mix, rate:recipe.rate, seed:(seed??info.seed)>>>0};
+}
+
+// The recurrent model shapes each answering figure. Its interval and spacing
+// predictions are voiced against the local harmony and fitted between the cues.
+function writeOrnaments(recipe,duration,seed) {
+  const {role,windows}=recipe.ornament;
+  const events=[];
+  for (const [index,[start,end,baseCount,pitches]] of windows.entries()) {
+    const count=Math.max(2,Math.min(38,Math.round(baseCount*Math.sqrt(duration/(recipe.beats*60/recipe.tempo)))));
+    const phrase=neuralPhrase({world:recipe.world,role,seed:(seed^Math.imul(index+1,0x9e3779b9))>>>0,variation:.63,count});
+    const sum=phrase.reduce((total,n)=>total+n.step,0);
+    let phase=0;
+    for (const [i,n] of phrase.entries()) {
+      const slot=(end-start)*n.step/sum;
+      const pitch=pitches[((n.degree%pitches.length)+pitches.length)%pitches.length];
+      events.push([start+phase,Math.min(slot*.59,.42),pitch,.51+.22*n.step/10+.08*(i%3===0)]);
+      phase+=slot;
+    }
+  }
+  return events;
+}
+
+function createPerformance(id,duration,seed) {
+  const info=metadata(id), recipe=recipes[id];
+  const patch=createPatch({world:recipe.world,seed:seed??info.seed,duration:duration??info.duration,
+    tempo:recipe.tempo,mode:recipe.mode,root:recipe.root,variation:.55,density:.61});
+  const scale=patch.duration/recipe.beats;
+  const ornaments=writeOrnaments(recipe,patch.duration,patch.seed);
+  const tracks=recipe.lanes.map(({events,roll,...settings},index)=>{
+    const source=index===recipe.ornament.lane?ornaments:events;
+    const notes=[];
+    for (const [beat,beats,pitch,velocity] of source) {
+      const pitches=Array.isArray(pitch)?pitch:[pitch];
+      for (const [tone,midi] of pitches.entries()) {
+        const time=(beat+tone*roll)*scale;
+        notes.push({midi,time,length:Math.max(.001,Math.min(beats*scale,patch.duration-time)),velocity});
+      }
+    }
+    notes.sort((a,b)=>a.time-b.time);
+    return {...settings,mute:false,solo:false,notes};
+  });
+  const arrangement=planForm(patch,recipe.form,patch.seed);
+  arrangement.sections.forEach((section,i)=>{section.start=recipe.bounds[i];section.end=recipe.bounds[i+1];});
+  return {...patch, title:info.title, model:'neural', form:recipe.form, arrangement,
+    durationCustomized:duration!==undefined, audioSeed:patch.seed, randomization:{target:'all',layer:-1,amount:.65},
+    fx:{...recipe.fx}, tracks, glitch:getPerformanceGlitch(id,patch.seed)};
+}
+
+return {PERFORMANCES,getPerformanceGlitch,createPerformance};
+})();
+modules["direction.mjs"]=(()=>{
+const {PERFORMANCES,createPerformance}=modules["performance-scores.mjs"];
+const {MIN_DURATION,MAX_DURATION}=modules["duration.mjs"];
+
+const DIRECTION_EXAMPLE = 'Glass choir through packet loss, 9s, 84 BPM, 8-bit, 78% wet, spacious';
+const families = [
+  ['cathedral', /\b(?:glass|cathedral|choir|chimes?|bells?|crystal|shimmer)\b/],
+  ['packet', /\b(?:packet|codec|adpcm|modem|radio|séance|seance|bytes?)\b/],
+  ['undertow', /\b(?:undertow|tape|sub|submerged|ocean|drowned|drown|abyss|cassette)\b/]
+];
+function family(phrase) {
+  let first = Infinity, found;
+  for (const [id, pattern] of families) {
+    const hit = pattern.exec(phrase);
+    if (hit && hit.index < first) { first = hit.index; found = id; }
+  }
+  return found;
+}
+function quantity(text, pattern, name, valid, rule) {
+  const hits = [...text.matchAll(pattern)];
+  if (!hits.length) return undefined;
+  const value = Number(hits[0][1]);
+  if (hits.length > 1 || !valid(value)) throw new Error('Use one '+name+' '+rule+'.');
+  return value;
+}
+function seedOf(text) {
+  let seed = 2166136261;
+  for (const character of text) seed = Math.imul(seed ^ character.codePointAt(0),16777619);
+  return seed >>> 0;
+}
+function compileDirection(input, current) {
+  const text = String(input).trim().toLowerCase().replace(/\s+/g,' ');
+  if (!text || text.length > 320) throw new Error('Enter a cue of up to 320 characters.');
+  const [source, treatment] = text.split(/\s+(?:through|into|via)\s+/,2);
+  const base = family(source);
+  if (!base) throw new Error('Start with glass choir, packet radio, or undertow tape.');
+  const processor = treatment === undefined ? base : family(treatment);
+  if (!processor) throw new Error('Choose glass, packet loss, or tape after “through”.');
+  const definition = PERFORMANCES.find(p=>p.id===base);
+  const effect = PERFORMANCES.find(p=>p.id===processor);
+  const seconds = quantity(text,/(-?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:seconds?|secs?|s)\b/g,'duration',n=>n>=MIN_DURATION && n<=MAX_DURATION && Math.abs(n*10-Math.round(n*10))<1e-7,'from 1 to 60 seconds in 0.1-second steps');
+  const tempo = quantity(text,/(-?(?:\d+(?:\.\d+)?|\.\d+))\s*bpm\b/g,'tempo',n=>Number.isInteger(n)&&n>=48&&n<=160,'from 48 to 160 BPM');
+  const bits = quantity(text,/(-?(?:\d+(?:\.\d+)?|\.\d+))\s*[- ]?bits?\b/g,'bit depth',n=>[8,12,16].includes(n),'of 8, 12 or 16 bits');
+  const wet = quantity(text,/(-?(?:\d+(?:\.\d+)?|\.\d+))\s*%/g,'wet mix',n=>n>=0&&n<=100,'from 0 to 100%');
+  const rates = [...text.matchAll(/\b(\d+\/\d+)\b/g)];
+  if (rates.length>1 || (rates.length && !['1/4','1/8','1/16','1/32'].includes(rates[0][1]))) throw new Error('Use one edit grid from 1/4, 1/8, 1/16 or 1/32.');
+  const light = /\bbright\b/.test(text), dark = /\bdark\b/.test(text);
+  const spacious = /\b(?:spacious|cavernous)\b/.test(text), dry = /\bdry\b/.test(text);
+  if ((light&&dark)||(spacious&&dry)) throw new Error('Choose one brightness and one room size.');
+  const duration=seconds ?? (current?.durationCustomized ? current.duration : definition.duration);
+  const tone=light?'bright':dark?'dark':undefined, room=spacious?'spacious':dry?'dry':undefined;
+  const summary=[definition.title+' score',effect.title+' processing',duration+' s'];
+  if(tempo!==undefined) summary.push(tempo+' BPM');
+  if(bits!==undefined) summary.push(bits+'-bit');
+  if(wet!==undefined) summary.push(wet+'% wet');
+  if(rates.length) summary.push(rates[0][1]+' grid');
+  if(tone) summary.push(tone);
+  if(room) summary.push(room+' room');
+  return {base,processor,duration,tempo,bits,wet,rate:rates[0]?.[1],tone,room,seed:seedOf(text),
+    customLength:seconds!==undefined||!!current?.durationCustomized, text:String(input).trim(), summary:summary.join(' · ')};
+}
+
+function directPerformance(cue) {
+  const patch=createPerformance(cue.base,cue.duration,cue.seed);
+  const effect=PERFORMANCES.find(p=>p.id===cue.processor);
+  patch.glitch={enabled:true,mode:cue.processor,mix:cue.wet!==undefined?cue.wet/100:effect.mix,
+    rate:cue.rate??effect.rate,seed:cue.seed};
+  patch.cueText=cue.text;
+  patch.durationCustomized=cue.customLength;
+  if(cue.bits!==undefined) patch.fx.bitDepth=cue.bits;
+  if(cue.tempo!==undefined) patch.tempo=cue.tempo;
+  const tick=60/patch.tempo/4;
+  for(const track of patch.tracks) {
+    if(cue.tone==='bright') track.brightness+=.62*(1-track.brightness);
+    if(cue.tone==='dark') track.brightness*=.3;
+    if(cue.tempo!==undefined) for(const note of track.notes) {
+      const snapped=Math.round(note.time/tick)*tick;
+      note.time=Math.max(0,Math.min(patch.duration-.001,note.time+.8*(snapped-note.time)));
+      note.length=Math.max(.001,Math.min(note.length,patch.duration-note.time));
+    }
+  }
+  if(cue.room==='spacious') {
+    patch.fx.space=.92; patch.fx.decay=4.8; patch.fx.echo=Math.max(.6,patch.fx.echo);
+  } else if(cue.room==='dry') {
+    patch.fx.space=0; patch.fx.echo=0;
+  }
+  return patch;
+}
+
+return {DIRECTION_EXAMPLE,compileDirection,directPerformance};
+})();
+modules["direction-panel.mjs"]=(()=>{
+const {compileDirection,directPerformance,DIRECTION_EXAMPLE}=modules["direction.mjs"];
+
+function mountDirection(container,{getState,onLoad}) {
+  container.innerHTML='<details class="cue-brief"><summary>Write a performance cue</summary><div class="cue-fields"><label for="cue-text">Cue</label><textarea id="cue-text" rows="2" maxlength="320" spellcheck="false" aria-describedby="cue-help"></textarea><p id="cue-help">Start with glass choir, packet radio or undertow tape. Use “through” to choose a second sound for processing. You can add seconds, BPM, bit depth, wet mix, grid, brightness or room.</p><output id="cue-meaning" for="cue-text" aria-live="polite"></output><button type="button" id="cue-apply">Load this cue</button></div></details>';
+  const field=container.querySelector('textarea'), meaning=container.querySelector('output');
+  const apply=container.querySelector('button');
+  let lastSaved=getState().cueText, compiled;
+  field.value=lastSaved||DIRECTION_EXAMPLE;
+  function interpret() {
+    try {
+      compiled=compileDirection(field.value,getState()); meaning.textContent=compiled.summary;
+    } catch(error) {
+      compiled=null; meaning.textContent=error.message;
+    }
+    apply.disabled=!compiled;
+  }
+  function refresh() {
+    const saved=getState().cueText;
+    if(saved!==lastSaved) { field.value=saved||DIRECTION_EXAMPLE; lastSaved=saved; }
+    interpret();
+  }
+  field.addEventListener('input',interpret);
+  apply.addEventListener('click',()=>{interpret(); if(compiled)onLoad(directPerformance(compiled));});
+  refresh();
+  return refresh;
+}
+
+return {mountDirection};
 })();
 modules["offline-client.mjs"]=(()=>{
 function registerOffline(onStatus) { onStatus?.("Offline app ready"); }
@@ -2586,6 +3206,8 @@ const {mutatePatch}=modules["mutate.mjs"];
 const {mountVariations}=modules["variation-panel.mjs"];
 const {DEFAULT_GLITCH}=modules["glitch.mjs"];
 const {mountGlitch}=modules["glitch-panel.mjs"];
+const {PERFORMANCES,createPerformance,getPerformanceGlitch}=modules["performance-scores.mjs"];
+const {mountDirection}=modules["direction-panel.mjs"];
 const {registerOffline}=modules["offline-client.mjs"];
 
 const el = id => document.getElementById(id);
@@ -2614,8 +3236,9 @@ function newComposition(world,seed,model='neural',form='auto',durationOverride) 
   base.durationCustomized = durationOverride !== undefined;
   return writeScore({...base,model,form,glitch:{...DEFAULT_GLITCH},randomization:defaultRoll()},seed);
 }
-let state = newComposition('phosphor',1995);
+let state;
 try { const saved = localStorage.getItem(storageKey); if (saved) state = readPatch(saved); } catch {}
+state ??= createPerformance('cathedral');
 let generation = 0, rendered = null, sound = null, url = '', renderTimer = 0, animation = 0;
 let worker = null, running = false, audioRequest = 0;
 const past = [], future = [];
@@ -2641,10 +3264,11 @@ function waveFrame() {
 function showPlayback(active) {
   el('play-label').textContent=active?'Stop':'Play';
   el('glitch-preview').textContent=active?'Stop preview':'Play preview';
-  for (const id of ['play','glitch-preview']) el(id).setAttribute('aria-pressed',String(active));
+  el('performance-play').textContent=active?'Stop playback':'Play current score';
+  for (const id of ['play','glitch-preview','performance-play']) el(id).setAttribute('aria-pressed',String(active));
 }
 function setRenderReady(ready) {
-  for (const id of ['play','glitch-preview','download']) el(id).disabled=!ready;
+  for (const id of ['play','glitch-preview','performance-play','download']) el(id).disabled=!ready;
 }
 function stop() {
   ++audioRequest;
@@ -2708,7 +3332,7 @@ async function launchRender(){
   catch(error){getResult({id,error:error.message});}
 }
 try {
-  worker=new Worker(URL.createObjectURL(new Blob(["(()=>{\"use strict\";\nconst modules=Object.create(null);\nmodules[\"glitch.mjs\"]=(()=>{\nconst GLITCH_MODES = Object.freeze({\n  stutter: 'Buffer repeat', reverse: 'Reverse slices', hold: 'Sample hold',\n  dropout: 'Dropouts', scatter: 'Scatter'\n});\nconst GLITCH_RATES = Object.freeze(['1/4', '1/8', '1/16', '1/32']);\nconst MAX_GLITCH_SEED = 0xffffffff;\nconst DEFAULT_GLITCH = Object.freeze({\n  enabled: false, mode: 'stutter', mix: .65, rate: '1/16', seed: 1995\n});\n\nconst scatterModes = ['stutter', 'reverse', 'hold', 'dropout'];\n\nfunction patternRandom(seed) {\n  let state = seed >>> 0;\n  return () => {\n    state = (state + 0x6d2b79f5) >>> 0;\n    let n = Math.imul(state ^ (state >>> 15), state | 1);\n    n ^= n + Math.imul(n ^ (n >>> 7), n | 61);\n    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;\n  };\n}\n\n// Read the same source positions in both channels. Only one grid cell needs a\n// scratch buffer, even when the composition runs for a full minute.\nfunction applyGlitch(left, right, sampleRate, tempo, glitch) {\n  if (!glitch?.enabled || !sampleRate || left.length !== right.length) return;\n  const mix = Number.isFinite(glitch.mix) ? Math.max(0, Math.min(1, glitch.mix)) : DEFAULT_GLITCH.mix;\n  if (!mix || !left.length) return;\n  const mode = Object.hasOwn(GLITCH_MODES, glitch.mode) ? glitch.mode : DEFAULT_GLITCH.mode;\n  const rate = GLITCH_RATES.includes(glitch.rate) ? glitch.rate : DEFAULT_GLITCH.rate;\n  const bpm = Number.isFinite(tempo) ? Math.max(48, Math.min(160, tempo)) : 88;\n  const cellFrames = Math.max(8, sampleRate * 60 / bpm * 4 / Number(rate.slice(2)));\n  const capacity = Math.min(left.length, Math.ceil(cellFrames));\n  const sourceL = new Float32Array(capacity), sourceR = new Float32Array(capacity);\n  const random = patternRandom(Number.isInteger(glitch.seed) ? glitch.seed : DEFAULT_GLITCH.seed);\n  let start = 0;\n  for (let step = 0; start < left.length; step++) {\n    const end = Math.min(left.length, Math.round((step + 1) * cellFrames));\n    const count = end - start;\n    const chance = random();\n    // A downbeat anchors each eight-step phrase. The intervening dry cells\n    // let the original instruments and reverb speak between edits.\n    if (count >= 8 && (step % 8 === 0 || chance < .48)) {\n      const type = mode === 'scatter' ? scatterModes[Math.floor(random() * scatterModes.length)] : mode;\n      const shape = random();\n      const fade = Math.max(1, Math.min(Math.round(.004 * sampleRate), Math.floor(count / 10)));\n      const repeats = 3 + Math.floor(shape * 5);\n      const grain = Math.max(2, Math.floor(count / repeats));\n      const seam = Math.max(1, Math.min(fade, Math.floor(grain / 4)));\n      const heldFrames = Math.max(2, Math.round(sampleRate / (520 + shape * 2600)));\n      const gapStart = Math.floor(count * (.04 + .20 * shape));\n      const gapEnd = Math.floor(count * (.76 + .18 * shape));\n      const first = type === 'reverse' ? Math.floor(count * .13 * shape) : 0;\n      const last = count - 1 - (type === 'reverse' ? Math.floor(count * .19 * (1 - shape)) : 0);\n      sourceL.set(left.subarray(start, end));\n      sourceR.set(right.subarray(start, end));\n      for (let j = first; j <= last; j++) {\n        let pos = j, oldPos = j, oldWeight = 0, wetGain = 1;\n        switch (type) {\n          case 'stutter':\n            pos = j % grain;\n            if (j >= grain && pos < seam) {\n              oldPos = pos + grain;\n              oldWeight = (seam - pos) / seam;\n            }\n            break;\n          case 'reverse':\n            pos = last - (j - first);\n            break;\n          case 'hold':\n            pos = j - j % heldFrames;\n            break;\n          case 'dropout':\n            wetGain = 1 - Math.max(0, Math.min(1, (j - gapStart) / fade, (gapEnd - j) / fade));\n            break;\n        }\n        const edge = Math.min(1, (j - first) / fade, (last - j) / fade);\n        const wet = mix * edge * edge * (3 - 2 * edge);\n        const a = (sourceL[pos] + (sourceL[oldPos] - sourceL[pos]) * oldWeight) * wetGain;\n        const b = (sourceR[pos] + (sourceR[oldPos] - sourceR[pos]) * oldWeight) * wetGain;\n        left[start + j] = sourceL[j] + wet * (a - sourceL[j]);\n        right[start + j] = sourceR[j] + wet * (b - sourceR[j]);\n      }\n    }\n    start = end;\n  }\n}\n\nreturn {GLITCH_MODES,GLITCH_RATES,MAX_GLITCH_SEED,DEFAULT_GLITCH,applyGlitch};\n})();\nmodules[\"duration.mjs\"]=(()=>{\nconst MIN_DURATION = 1;\nconst MAX_DURATION = 60;\nconst MAX_LAYER_NOTES = 256;\nconst MIN_NOTE_LENGTH = .001;\n\n// Keep the musical positions of every lane, including hand edits and locks.\n// Durations are in seconds. Arrangement boundaries are already fractions.\nfunction resizeScore(patch, duration) {\n  const ratio = duration / patch.duration;\n  for (const track of patch.tracks) {\n    for (const note of track.notes) {\n      note.time = Math.min(duration - MIN_NOTE_LENGTH, Math.max(0, note.time * ratio));\n      note.length = Math.max(MIN_NOTE_LENGTH, Math.min(duration - note.time, note.length * ratio));\n    }\n  }\n  patch.duration = duration;\n}\n\nreturn {MIN_DURATION,MAX_DURATION,MAX_LAYER_NOTES,MIN_NOTE_LENGTH,resizeScore};\n})();\nmodules[\"synth.mjs\"]=(()=>{\n/* Uniflora Splash ROM. Deterministic offline synthesis and integer PCM encoding. */\nconst {applyGlitch}=modules[\"glitch.mjs\"];\nconst {MIN_DURATION,MAX_DURATION}=modules[\"duration.mjs\"];\n\nconst TAU = Math.PI * 2;\nconst LIMIT = 16384;\nconst sine = Float32Array.from({ length: LIMIT + 1 }, (_, i) => Math.sin(i * TAU / LIMIT));\nconst clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));\nconst norm = (x, fallback, lo = 0, hi = 1) => Number.isFinite(x) ? clamp(x, lo, hi) : fallback;\n\nfunction sinCycle(phase) {\n  const index = LIMIT * (phase - Math.floor(phase));\n  const i = index | 0;\n  return sine[i] + (sine[i + 1] - sine[i]) * (index - i);\n}\n\nfunction noiseSource(seed) {\n  let state = (seed >>> 0) || 0xb5e1739;\n  return () => {\n    state ^= state << 13;\n    state ^= state >>> 17;\n    state ^= state << 5;\n    return (state >>> 0) / 4294967296;\n  };\n}\n\n/* Values describe distinct instrument envelopes before a player's edits. */\nconst voices = {\n  bell:    { rise: .010, fall: .28, sustain: .055, tail: .48, level: .44 },\n  glass:   { rise: .021, fall: .50, sustain: .17,  tail: .56, level: .37 },\n  epiano:  { rise: .004, fall: .26, sustain: .25,  tail: .105, level: .38 },\n  choir:   { rise: .130, fall: .53, sustain: .87,  tail: .28, level: .34 },\n  strings: { rise: .095, fall: .44, sustain: .89,  tail: .25, level: .26 },\n  mallet:  { rise: .003, fall: .115,sustain: .039, tail: .14, level: .45 },\n  reed:    { rise: .042, fall: .24, sustain: .70,  tail: .13, level: .31 },\n  bass:    { rise: .008, fall: .22, sustain: .43,  tail: .16, level: .47 }\n};\n\nfunction vocalPartials(hz, brightness, sr) {\n  const count = Math.min(16, Math.floor(sr * .45 / hz));\n  const partials = [];\n  for (let h = 1; h <= count; h++) {\n    const f = hz * h;\n    const bump = (center, spread) => Math.exp(-Math.pow((f - center) / spread, 2));\n    const gain = (.21 + 1.25 * bump(660, 205) + (.34 + brightness) * bump(1280, 320)\n                      + .43 * brightness * bump(2420, 450)) / h;\n    partials.push([h, gain + (h === 1 ? .36 : 0)]);\n  }\n  return partials;\n}\n\nfunction noteVoice(busL, busR, sr, track, note, seed) {\n  const which = Object.hasOwn(voices, track.instrument) ? track.instrument : 'bell';\n  const shape = voices[which];\n  const random = noiseSource(seed);\n  const pitch = norm(note.midi, 69, 24, 105);\n  const hz = 440 * 2 ** ((pitch - 69 + (random() - .5) * .018) / 12);\n  const start = Math.max(0, Math.round(norm(note.time, 0, 0, 120) * sr));\n  if (start >= busL.length) return;\n  const hold = Math.max(.025, norm(note.length, .25, .012, 60));\n  const brightness = norm(track.brightness, .65);\n  const attack = shape.rise * (.23 + 1.36 * norm(track.attack, .45))\n               + .22 * norm(track.attack, .45) ** 3;\n  const release = shape.tail * (.29 + 2.45 * norm(track.release, .45));\n  const decay = shape.fall * (.8 + .17 * random());\n  const steps = Math.min(busL.length - start, Math.ceil((hold + release * 6.4) * sr));\n  const off = Math.round(hold * sr);\n  const attackRise = 1 - Math.exp(-1 / (sr * attack));\n  const decayFactor = Math.exp(-1 / (sr * decay));\n  const releaseFactor = Math.exp(-1 / (sr * release));\n  const strikeFactor = Math.exp(-1 / (sr * (.034 + .086 * brightness)));\n  const level = shape.level * norm(note.velocity, .78);\n  const pan = norm(track.pan, 0, -1, 1);\n  const lp = Math.cos((1 + pan) * Math.PI / 4) * level;\n  const rp = Math.sin((1 + pan) * Math.PI / 4) * level;\n  const increment = hz / sr;\n  const warmFilter = 1 - Math.exp(-TAU * Math.min(sr * .44, 1250 + brightness * 9100) / sr);\n  const safe = multiple => hz * multiple < sr * .47 ? 1 : 0;\n  const p2 = safe(2), p3 = safe(3), p4 = safe(4.04), p5 = safe(5.19), p7 = safe(7.01);\n  const brightUpper = brightness * (.55 + .45 * brightness);\n  const formants = which === 'choir' ? vocalPartials(hz, brightness, sr) : null;\n  const detune = 1 + (.0017 + .0021 * random());\n  const vibrato = (3.4 + random() * 1.6) / sr;\n  const vibratoPhase = random();\n  let rise = 0, decayEnv = 1, releaseEnv = 1, strike = 1, phase = 0;\n  let v = vibratoPhase, soft = 0;\n  for (let n = 0; n < steps; n++) {\n    rise += (1 - rise) * attackRise;\n    if (n >= off) releaseEnv *= releaseFactor;\n    const env = rise * (shape.sustain + (1 - shape.sustain) * decayEnv) * releaseEnv;\n    const vibr = sinCycle(v);\n    let sound, side = 0;\n    switch (which) {\n      case 'bell':\n        sound = sinCycle(phase + .035 * strike * sinCycle(phase * 2.64))\n              + p2 * (.27 + .16 * brightness) * sinCycle(phase * 2.014)\n              + p4 * (.12 + .20 * brightness) * strike * sinCycle(phase * 4.04)\n              + p5 * .17 * brightUpper * strike * sinCycle(phase * 5.19);\n        break;\n      case 'glass':\n        sound = .82 * sinCycle(phase) + .21 * sinCycle(phase * detune)\n              + p2 * (.18 + .33 * brightness) * sinCycle(phase * 2.008 + .01 * vibr)\n              + p4 * .20 * brightUpper * sinCycle(phase * 3.77) * (.34 + .66 * strike);\n        side = .055 * (sinCycle(phase * detune) - sinCycle(phase));\n        break;\n      case 'epiano': {\n        const pickup = sinCycle(phase + (.035 + .13 * brightness * strike) * sinCycle(phase))\n                     + p2 * .26 * sinCycle(phase * 2 + .047);\n        sound = pickup * (1 - .13 * pickup * pickup)\n              + p4 * (.11 + .48 * brightUpper) * strike * sinCycle(phase * 3.958)\n              + p7 * .095 * brightUpper * strike * sinCycle(phase * 7.01);\n        break;\n      }\n      case 'choir': {\n        const wobble = .025 * vibr + .010 * sinCycle(v * .43);\n        sound = 0;\n        for (const [harmonic, gain] of formants) {\n          sound += gain * sinCycle(harmonic * (phase + wobble));\n        }\n        sound = sound * .64 + .23 * sinCycle(phase * detune + wobble);\n        side = .105 * (sinCycle(phase * detune + .1) - sinCycle(phase / detune));\n        break;\n      }\n      case 'strings': {\n        const ph = phase + .039 * vibr;\n        let upper = .40 * p2 * sinCycle(2 * ph) + .30 * p3 * sinCycle(3 * ph)\n                  + .22 * p4 * sinCycle(4 * ph) + .17 * p5 * sinCycle(5 * ph)\n                  + .13 * p7 * sinCycle(7 * ph);\n        sound = .55 * sinCycle(ph) + .25 * sinCycle(phase * detune - .023 * vibr)\n              + .20 * sinCycle(phase / detune + .018 * vibr)\n              + (.49 + .53 * brightness) * upper;\n        side = .12 * (sinCycle(phase * detune) - sinCycle(phase / detune));\n        break;\n      }\n      case 'mallet':\n        sound = sinCycle(phase + (.018 + (.12 + .35 * brightness) * strike)\n                               * sinCycle(phase * 2 + .044 * strike * sinCycle(phase * 3.49)))\n              + p3 * .14 * strike * sinCycle(phase * 3.006);\n        break;\n      case 'reed': {\n        const ph = phase + .021 * vibr;\n        sound = .89 * sinCycle(ph) + p3 * (.19 + .23 * brightness) * sinCycle(ph * 3)\n              + p5 * .24 * brightUpper * sinCycle(ph * 5)\n              + p2 * .12 * sinCycle(ph * 2.002);\n        break;\n      }\n      default:\n        sound = sinCycle(phase + .052 * strike * sinCycle(phase * 2))\n              + p2 * (.13 + .27 * brightness * decayEnv) * sinCycle(phase * 2)\n              + p3 * .15 * brightUpper * decayEnv * sinCycle(phase * 3);\n    }\n    soft += (sound - soft) * warmFilter;\n    busL[start + n] += (soft + side) * lp * env;\n    busR[start + n] += (soft - side) * rp * env;\n    phase += increment;\n    v += vibrato;\n    decayEnv *= decayFactor;\n    strike *= strikeFactor;\n  }\n}\n\nfunction addTrack(dryL, dryR, sendL, sendR, sr, track, seed, grain, l, r) {\n  const volume = norm(track.gain, .75);\n  if (!volume || !Array.isArray(track.notes) || !track.notes.length) return;\n  l.fill(0);\n  r.fill(0);\n  track.notes.slice(0, 256).forEach((note, index) =>\n    noteVoice(l, r, sr, track, note, seed ^ Math.imul(index + 1, 2654435761)));\n  // Each voice has an independent under-driven sampler; low-level releases\n  // cross a handful of codes and carry that grain into the room.\n  const bins = 2 ** (9 - 5.5 * grain);\n  const hold = Math.max(1, Math.round(sr / (27000 - 18000 * grain)));\n  const reconstruction = 1 - Math.exp(-TAU * Math.min(sr * .44, 13800 - 9200 * grain) / sr);\n  const send = norm(track.send, .55);\n  let heldL = 0, heldR = 0, filteredL = 0, filteredR = 0;\n  for (let i = 0; i < l.length; i++) {\n    if (i % hold === 0) {\n      heldL = Math.round(l[i] * bins) / bins;\n      heldR = Math.round(r[i] * bins) / bins;\n    }\n    filteredL += (heldL - filteredL) * reconstruction;\n    filteredR += (heldR - filteredR) * reconstruction;\n    const vl = volume * (l[i] + grain * (filteredL - l[i]));\n    const vr = volume * (r[i] + grain * (filteredR - r[i]));\n    dryL[i] += vl; dryR[i] += vr;\n    sendL[i] += vl * send; sendR[i] += vr * send;\n  }\n}\n\nfunction renderEffects(l, r, sL, sR, sr, fx, seed) {\n  const space = norm(fx.space, .55), echo = norm(fx.echo, .45);\n  if (!space && !echo) return;\n  const decay = norm(fx.decay, 3.55, .6, 5);\n  const dl = norm(fx.delayMs, 332, 100, 700) * .001;\n  const feedback = norm(fx.feedback, .48, 0, .8);\n  const random = noiseSource(seed ^ 0x48dca67f);\n  const times = [.0533, .0717, .1031, .1273];\n  const lines = times.map(t => new Float32Array(Math.ceil((t + .0012 * random()) * sr)));\n  const idx = [0, 0, 0, 0], hp = [0, 0, 0, 0];\n  const regen = lines.map(line => Math.pow(.001, line.length / sr / decay));\n  const input = regen.map(x => Math.sqrt(1 - x * x));\n  const heads = [new Float32Array(Math.max(1, Math.round(sr * dl))),\n                 new Float32Array(Math.max(1, Math.round(sr * dl * 1.648)))];\n  const smooth = 1 - Math.exp(-TAU * 2450 / sr);\n  const echolp = 1 - Math.exp(-TAU * 3100 / sr);\n  let p0 = 0, p1 = 0, tone0 = 0, tone1 = 0;\n  let mud = 0;\n  const hpRate = 1 - Math.exp(-TAU * 120 / sr);\n  for (let i = 0; i < l.length; i++) {\n    const a = lines[0][idx[0]], b = lines[1][idx[1]];\n    const c = lines[2][idx[2]], d = lines[3][idx[3]];\n    const mono = .5 * (sL[i] + sR[i]);\n    mud += (mono - mud) * hpRate;\n    const wetIn = mono - .77 * mud;\n    const side = .5 * (sL[i] - sR[i]);\n    const u = (a + b + c + d) * .5, v = (a - b + c - d) * .5;\n    const w = (a + b - c - d) * .5, z = (a - b - c + d) * .5;\n    hp[0] += smooth * (u - hp[0]); hp[1] += smooth * (v - hp[1]);\n    hp[2] += smooth * (w - hp[2]); hp[3] += smooth * (z - hp[3]);\n    lines[0][idx[0]] = (wetIn + side) * input[0] + (.48 * u + .52 * hp[0]) * regen[0];\n    lines[1][idx[1]] = (wetIn - side) * input[1] + (.48 * v + .52 * hp[1]) * regen[1];\n    lines[2][idx[2]] = (-wetIn + side) * input[2] + (.48 * w + .52 * hp[2]) * regen[2];\n    lines[3][idx[3]] = (wetIn + side) * input[3] + (.48 * z + .52 * hp[3]) * regen[3];\n    for (let k = 0; k < 4; k++) if (++idx[k] === lines[k].length) idx[k] = 0;\n    const hallL = (.72 * v + .47 * w) * space;\n    const hallR = (.72 * v - .47 * w) * space;\n    tone0 += echolp * (heads[0][p0] - tone0);\n    tone1 += echolp * (heads[1][p1] - tone1);\n    heads[0][p0] = .76 * sL[i] + .24 * mono + .40 * hallL + feedback * (.68 * tone0 + .32 * tone1);\n    heads[1][p1] = .76 * sR[i] + .24 * mono + .40 * hallR + feedback * (.28 * tone0 + .72 * tone1);\n    if (++p0 === heads[0].length) p0 = 0;\n    if (++p1 === heads[1].length) p1 = 0;\n    l[i] += hallL + echo * (.75 * tone0 + .22 * tone1);\n    r[i] += hallR + echo * (.24 * tone0 + .65 * tone1);\n  }\n}\n\nfunction encode(l, r, sampleRate, bits, master) {\n  const bytes = bits === 8 ? 1 : 2;\n  const wav = new ArrayBuffer(44 + bytes * 2 * l.length);\n  const out = new DataView(wav);\n  const tag = (at, value) => { for (let i = 0; i < value.length; i++) out.setUint8(at + i, value.charCodeAt(i)); };\n  tag(0, 'RIFF'); out.setUint32(4, wav.byteLength - 8, true); tag(8, 'WAVE');\n  tag(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true);\n  out.setUint16(22, 2, true); out.setUint32(24, sampleRate, true);\n  out.setUint32(28, sampleRate * 2 * bytes, true); out.setUint16(32, 2 * bytes, true);\n  out.setUint16(34, 8 * bytes, true); tag(36, 'data'); out.setUint32(40, wav.byteLength - 44, true);\n  const scale = 2 ** (bits - 1);\n  const startFade = Math.max(1, Math.round(.003 * sampleRate));\n  const endFade = Math.min(Math.round(sampleRate * .12), l.length);\n  let p = 44;\n  for (let i = 0; i < l.length; i++) {\n    let f = Math.min(1, i / startFade, (l.length - 1 - i) / endFade);\n    f = f * f * (3 - 2 * f);\n    for (let ch = 0; ch < 2; ch++) {\n      const track = ch === 0 ? l : r;\n      const x = track[i] * 1.24;\n      // A static soft ceiling leaves intentional relative fader movements intact.\n      const y = x / Math.sqrt(1 + x * x) * master * f * .96;\n      const q = clamp(Math.round(y * scale), -scale, scale - 1) || 0;\n      track[i] = q / scale;\n      if (bytes === 1) out.setUint8(p, q + 128);\n      else out.setInt16(p, bits === 12 ? q * 16 : q, true);\n      p += bytes;\n    }\n  }\n  return wav;\n}\n\nfunction renderAudio(state) {\n  const fx = state.fx || {};\n  const sr = [11025, 22050, 44100].includes(Number(fx.sampleRate)) ? Number(fx.sampleRate) : 22050;\n  const bits = [8, 12, 16].includes(Number(fx.bitDepth)) ? Number(fx.bitDepth) : 8;\n  const duration = norm(state.duration, 7.6, MIN_DURATION, MAX_DURATION);\n  const length = Math.max(1, Math.round(duration * sr));\n  const left = new Float32Array(length), right = new Float32Array(length);\n  const sendL = new Float32Array(length), sendR = new Float32Array(length);\n  const seed = Number(state.audioSeed ?? state.seed) >>> 0;\n  const tracks = Array.isArray(state.tracks) ? state.tracks.slice(0, 32) : [];\n  const solo = tracks.some(track => track.solo);\n  const layerL = new Float32Array(length), layerR = new Float32Array(length);\n  tracks.forEach((track, i) => {\n    if (!track.mute && (!solo || track.solo)) {\n      addTrack(left, right, sendL, sendR, sr, track,\n               seed ^ Math.imul(i + 1, 2246822519), norm(fx.grain, .52), layerL, layerR);\n    }\n  });\n  renderEffects(left, right, sendL, sendR, sr, fx, seed);\n  applyGlitch(left, right, sr, state.tempo, state.glitch);\n  const wav = encode(left, right, sr, bits, norm(fx.master, .84));\n  return { sampleRate: sr, left, right, wav };\n}\n\nreturn {renderAudio};\n})();\nmodules[\"preview-audio.mjs\"]=(()=>{\nconst {renderAudio}=modules[\"synth.mjs\"];\n\n// The scope needs the outer stereo envelope, while playback uses the full WAV.\nfunction renderPreview(state) {\n  const {sampleRate, left, right, wav} = renderAudio(state);\n  const width = Math.min(2048, left.length);\n  const high = new Float32Array(width);\n  const low = new Float32Array(width);\n  for (let column = 0; column < width; column++) {\n    const first = Math.floor(column * left.length / width);\n    const end = Math.floor((column + 1) * left.length / width);\n    let maximum = -Infinity;\n    let minimum = Infinity;\n    for (let frame = first; frame < end; frame++) {\n      maximum = Math.max(maximum, left[frame], right[frame]);\n      minimum = Math.min(minimum, left[frame], right[frame]);\n    }\n    high[column] = maximum;\n    low[column] = minimum;\n  }\n  return {sampleRate, high, low, wav};\n}\n\nreturn {renderPreview};\n})();\nmodules[\"audio-worker.mjs\"]=(()=>{\nconst {renderPreview}=modules[\"preview-audio.mjs\"];\n\nself.onmessage = ({ data }) => {\n  const { id, state } = data;\n  try {\n    const result = renderPreview(state);\n    self.postMessage({ id, ...result }, [result.high.buffer, result.low.buffer, result.wav]);\n  } catch (error) {\n    self.postMessage({ id, error: error?.message || 'The audio render failed.' });\n  }\n};\n\nreturn {};\n})();\n})();"],{type:"text/javascript"})),{type:'module'});
+  worker=new Worker(URL.createObjectURL(new Blob(["(()=>{\"use strict\";\nconst modules=Object.create(null);\nmodules[\"performance-dsp.mjs\"]=(()=>{\n// Normalized boundaries keep the performance aligned with every exported length.\nconst PERFORMANCE_PHASES = Object.freeze([\n  {id:'opening', start:0, end:.16},\n  {id:'buildup', start:.16, end:.50},\n  {id:'rupture', start:.50, end:.70},\n  {id:'recovery', start:.70, end:.86},\n  {id:'restored', start:.86, end:1}\n]);\n\nconst clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));\nconst smooth = x => x * x * (3 - 2 * x);\nconst TAU = Math.PI * 2;\n\nfunction sceneAmount(t) {\n  if (t <= .16 || t >= .86) return 0;\n  if (t < .5) return .78 * smooth((t - .16) / .34);\n  if (t < .61) return .78 + .22 * smooth((t - .50) / .11);\n  if (t <= .70) return 1;\n  return 1 - smooth((t - .70) / .16);\n}\n\nfunction seededRng(seed) {\n  let state = seed >>> 0;\n  return () => {\n    state = (state + 0x6d2b79f5) >>> 0;\n    let n = Math.imul(state ^ (state >>> 15), state | 1);\n    n ^= n + Math.imul(n ^ (n >>> 7), n | 61);\n    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;\n  };\n}\n\nfunction interpolate(buffer, index) {\n  index = clamp(index, 0, buffer.length - 2);\n  const head = Math.floor(index);\n  return buffer[head] + (index - head) * (buffer[head + 1] - buffer[head]);\n}\n\nfunction renderCathedral(left, right, sr, cell, mix, seed) {\n  const rng = seededRng(seed ^ 0xc44ed001);\n  const grain = Math.max(6, Math.round(Math.min(clamp(.86 * cell, .063 * sr, .21 * sr), left.length * .10)));\n  const hop = Math.max(2, Math.round(grain / 4));\n  const span = Math.ceil(Math.max(2.03 * grain + 4, Math.min(1.1 * sr, 2.6 * cell, left.length * .37)));\n  const historyL = new Float32Array(span), historyR = new Float32Array(span);\n  const banks = Array.from({length:2}, () => ({\n    l:new Float32Array(span), r:new Float32Array(span)\n  }));\n  const grains = Array.from({length:5}, () => ({age:grain, bank:null}));\n  const harmony = [.5, 1, 1.498307, 2];\n  const limit = Math.ceil((left.length - 1) * .86);\n  let write = 0, captureAt = 0, grainAt = 0, bankId = 1, voice = 0;\n  for (let i = 0; i < limit; i++) {\n    const dryL = left[i], dryR = right[i];\n    historyL[write] = dryL; historyR[write] = dryR;\n    if (++write === span) write = 0;\n    if (i === captureAt) {\n      bankId ^= 1;\n      const bank = banks[bankId];\n      // Read the previous chord in chronological order. A bank stays untouched\n      // until every grain still referencing it has finished its release.\n      bank.l.set(historyL.subarray(write)); bank.l.set(historyL.subarray(0,write), span - write);\n      bank.r.set(historyR.subarray(write)); bank.r.set(historyR.subarray(0,write), span - write);\n      captureAt += i === 0 ? Math.min(grain, Math.max(1, Math.round(left.length * .11)))\n                            : Math.max(grain + 1, Math.round(Math.min(cell * (rng() < .6 ? 1 : 2), left.length * .16)));\n    }\n    if (i === grainAt) {\n      const bank = banks[bankId], g = grains[voice];\n      const ratio = harmony[(voice + Math.floor(rng() * 3)) % harmony.length];\n      const reverse = i / left.length > .50 && rng() < .27;\n      const headroom = Math.max(0, Math.floor(span - grain * ratio - 2));\n      // Prefer an audible portion of the capture over silence before an attack.\n      let origin = 0, strongest = -1;\n      for (let probe = 0; probe < 5; probe++) {\n        const candidate = Math.floor(rng() * (headroom + 1));\n        const center = candidate + Math.floor(grain * ratio * .47);\n        const level = Math.abs(bank.l[center]) + Math.abs(bank.r[center]);\n        if (level > strongest) { strongest = level; origin = candidate; }\n      }\n      g.bank = bank; g.age = 0; g.speed = reverse ? -ratio : ratio;\n      g.pos = reverse ? origin + (grain - 1) * ratio : origin;\n      g.pan = (voice % 2 ? 1 : -1) * (.16 + .26 * rng());\n      voice = (voice + 1) % grains.length;\n      grainAt += hop;\n    }\n    let bloomL = 0, bloomR = 0;\n    for (const g of grains) {\n      if (g.age >= grain) continue;\n      const u = g.age / grain;\n      const hump = 4 * u * (1 - u), gain = .60 * hump * hump;\n      bloomL += interpolate(g.bank.l, g.pos) * gain * (1 - g.pan);\n      bloomR += interpolate(g.bank.r, g.pos) * gain * (1 + g.pan);\n      g.pos += g.speed; g.age++;\n    }\n    const amount = sceneAmount(i / (left.length - 1));\n    if (amount) {\n      const wet = mix * amount;\n      left[i] = dryL + wet * (bloomL - .85 * dryL);\n      right[i] = dryR + wet * (bloomR - .85 * dryR);\n    }\n  }\n}\n\nfunction readDelay(ring, write, lag) {\n  let at = write - lag;\n  if (at < 0) at += ring.length;\n  const head = Math.floor(at);\n  const next = head + 1 === ring.length ? 0 : head + 1;\n  return ring[head] + (at - head) * (ring[next] - ring[head]);\n}\n\nfunction renderUndertow(left, right, sr, cell, mix, seed) {\n  const rng = seededRng(seed ^ 0x706f1ab5);\n  const cycle = Math.max(2, Math.min(clamp(cell * (1.5 + rng() * 1.35), .080 * sr, 1.38 * sr), left.length * .43));\n  const anchor = Math.max(1, Math.min(clamp((.11 + rng() * .20) * cell, sr * .009, sr * .16), left.length * .045));\n  const stereoLag = sr * (.0017 + .005 * rng());\n  const span = Math.ceil(anchor + .89 * cycle + stereoLag + 5);\n  const ringL = new Float32Array(span), ringR = new Float32Array(span);\n  const depth = .61 + .22 * rng(), w = 1 / cycle;\n  const filter = 1 - Math.exp(-TAU * (1000 + rng() * 1250) / sr);\n  const limit = Math.ceil((left.length - 1) * .86);\n  let phase = rng(), write = 0, toneL = 0, toneR = 0;\n  for (let i = 0; i < limit; i++) {\n    const dryL = left[i], dryR = right[i];\n    const amount = sceneAmount(i / (left.length - 1));\n    // The two overlapping heads accumulate delay, dropping in pitch without a\n    // discontinuous jump when either one rewinds to the top of its loop.\n    let other = phase + .5;\n    if (other >= 1) other--;\n    const headMix = .5 - .5 * Math.cos(TAU * phase);\n    const excursion = cycle * depth * (.13 + .87 * amount);\n    const lagA = anchor + phase * excursion, lagB = anchor + other * excursion;\n    const aL = readDelay(ringL, write, lagA), bL = readDelay(ringL, write, lagB);\n    const aR = readDelay(ringR, write, lagA + stereoLag), bR = readDelay(ringR, write, lagB + stereoLag);\n    const tapL = bL + headMix * (aL - bL), tapR = bR + headMix * (aR - bR);\n    toneL += filter * (tapL - toneL); toneR += filter * (tapR - toneR);\n    const feedback = .15 + .56 * amount;\n    ringL[write] = dryL + feedback * (.70 * toneL + .30 * toneR);\n    ringR[write] = dryR + feedback * (.70 * toneR + .30 * toneL);\n    if (amount) {\n      const wet = mix * amount;\n      left[i] = dryL + wet * (.85 * toneL - .87 * dryL);\n      right[i] = dryR + wet * (.85 * toneR - .87 * dryR);\n    }\n    phase += w;\n    if (phase >= 1) phase--;\n    if (++write === span) write = 0;\n  }\n}\n\n// Interactive Multimedia Association DVI/IMA 4-bit adaptive differential PCM.\n// A byte below holds one left nibble and one right nibble for the same frame.\nconst imaSteps = new Int16Array([\n  7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,\n  88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,\n  598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,\n  3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,\n  12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767\n]);\nconst imaIndex = [-1,-1,-1,-1,2,4,6,8];\n\nfunction decodeNibble(code, state) {\n  const step = imaSteps[state.index];\n  let delta = step >> 3;\n  if (code & 4) delta += step;\n  if (code & 2) delta += step >> 1;\n  if (code & 1) delta += step >> 2;\n  state.predictor = clamp(state.predictor + (code & 8 ? -delta : delta), -32768, 32767);\n  state.index = clamp(state.index + imaIndex[code & 7], 0, 88);\n  return state.predictor;\n}\n\nfunction encodeNibble(sample, state) {\n  let delta = sample - state.predictor;\n  let code = delta < 0 ? 8 : 0;\n  delta = Math.abs(delta);\n  const step = imaSteps[state.index];\n  if (delta >= step) { code |= 4; delta -= step; }\n  if (delta >= (step >> 1)) { code |= 2; delta -= step >> 1; }\n  if (delta >= (step >> 2)) code |= 1;\n  decodeNibble(code, state);\n  return code;\n}\n\nconst pcm16 = sample => clamp(Math.round(32768 * sample), -32768, 32767);\n\nfunction renderPacket(left, right, sr, cell, mix, seed) {\n  const route = seededRng(seed ^ 0x31a461b5), damage = seededRng(seed ^ 0x929f6d63);\n  const frames = Math.max(8, Math.round(clamp(cell / 8, .007 * sr, .036 * sr)));\n  const history = Array.from({length:16}, () => ({\n    bytes:new Uint8Array(frames), count:0, peak:0, predL:0, predR:0, indexL:0, indexR:0\n  }));\n  const encL = {predictor:0,index:0}, encR = {predictor:0,index:0};\n  const decL = {predictor:0,index:0}, decR = {predictor:0,index:0};\n  const fade = Math.max(1, Math.round(.002 * sr));\n  const dcFilter = 1 - Math.exp(-TAU * 32 / sr);\n  const limit = Math.ceil((left.length - 1) * .86);\n  let dcL = 0, dcR = 0, lastL = 0, lastR = 0, grid = -1, phraseBack = 1;\n  let offset = 0, block = 0, peakFollower = .001;\n  while (offset < limit) {\n    const current = history[block % history.length];\n    const n = Math.min(frames, limit - offset);\n    current.count = n; current.peak = 0;\n    current.predL = encL.predictor = pcm16(left[offset]);\n    current.predR = encR.predictor = pcm16(right[offset]);\n    current.indexL = encL.index; current.indexR = encR.index;\n    for (let j = 0; j < n; j++) {\n      const l = left[offset + j], r = right[offset + j];\n      current.peak = Math.max(current.peak, Math.abs(l), Math.abs(r));\n      current.bytes[j] = encodeNibble(pcm16(l), encL) | (encodeNibble(pcm16(r), encR) << 4);\n    }\n    const amount = sceneAmount((offset + .5 * n) / (left.length - 1));\n    const step = Math.floor(offset / cell);\n    if (step !== grid) { grid = step; phraseBack = 2 + Math.floor(route() * 12); }\n    const accent = current.peak / Math.max(.0001, current.peak, peakFollower);\n    peakFollower = Math.max(current.peak, peakFollower * .92);\n    const repairChance = amount * amount * (.36 + .55 * accent);\n    const displaced = block > 1 && route() < repairChance;\n    const back = Math.min(block, route() < .5 ? 1 : phraseBack);\n    const src = displaced ? history[(block - back) % history.length] : current;\n    const corrupt = displaced && damage() < .32 + .52 * amount;\n    const repeat = corrupt ? Math.max(4, Math.floor(src.count * (.08 + .55 * damage()))) : src.count;\n    const shift = corrupt ? Math.floor(damage() * (src.count - repeat + 1)) : 0;\n    // Packet displacement can leave one decoder integrating codes from an\n    // unrelated predictor and step index. Range-limit these damaged headers.\n    const active = Math.max(current.peak, src.peak);\n    const drift = corrupt ? active * 9200 * amount : 0;\n    decL.predictor = clamp(Math.round(src.predL + (damage() * 2 - 1) * drift), -32768, 32767);\n    decR.predictor = clamp(Math.round(src.predR + (damage() * 2 - 1) * drift), -32768, 32767);\n    decL.index = clamp(src.indexL + (corrupt ? Math.floor(damage() * 19) - 7 : 0), 0, 88);\n    decR.index = clamp(src.indexR + (corrupt ? Math.floor(damage() * 19) - 7 : 0), 0, 88);\n    const edgeL = lastL, edgeR = lastR;\n    const ceiling = Math.min(.92, 1.9 * active);\n    for (let j = 0; j < n; j++) {\n      const byte = src.bytes[shift + j % repeat];\n      const a = decodeNibble(byte & 15, decL) / 32768;\n      const b = decodeNibble(byte >>> 4, decR) / 32768;\n      dcL += dcFilter * (a - dcL); dcR += dcFilter * (b - dcR);\n      const ramp = smooth(Math.min(1, j / fade));\n      lastL = edgeL + ramp * (clamp(a - dcL, -ceiling, ceiling) - edgeL);\n      lastR = edgeR + ramp * (clamp(b - dcR, -ceiling, ceiling) - edgeR);\n      const i = offset + j, wet = mix * sceneAmount(i / (left.length - 1));\n      if (wet) {\n        left[i] += wet * (lastL - left[i]);\n        right[i] += wet * (lastR - right[i]);\n      }\n    }\n    offset += n; block++;\n  }\n}\n\nfunction applyPerformance(left, right, sampleRate, cellFrames, mode, mix, seed) {\n  if (!mix || left.length < 2) return;\n  if (mode === 'cathedral') renderCathedral(left, right, sampleRate, cellFrames, mix, seed);\n  if (mode === 'packet') renderPacket(left, right, sampleRate, cellFrames, mix, seed);\n  if (mode === 'undertow') renderUndertow(left, right, sampleRate, cellFrames, mix, seed);\n}\n\nreturn {PERFORMANCE_PHASES,applyPerformance};\n})();\nmodules[\"glitch.mjs\"]=(()=>{\nconst {applyPerformance}=modules[\"performance-dsp.mjs\"];\n\nconst GLITCH_MODES = Object.freeze({\n  stutter: 'Buffer repeat', reverse: 'Reverse slices', hold: 'Sample hold',\n  dropout: 'Dropouts', scatter: 'Scatter',\n  cathedral: 'Glass Cathedral', packet: 'Packet Séance', undertow: 'Undertow ROM'\n});\nconst GLITCH_RATES = Object.freeze(['1/4', '1/8', '1/16', '1/32']);\nconst MAX_GLITCH_SEED = 0xffffffff;\nconst DEFAULT_GLITCH = Object.freeze({\n  enabled: false, mode: 'stutter', mix: .65, rate: '1/16', seed: 1995\n});\n\nconst scatterModes = ['stutter', 'reverse', 'hold', 'dropout'];\n\nfunction patternRandom(seed) {\n  let state = seed >>> 0;\n  return () => {\n    state = (state + 0x6d2b79f5) >>> 0;\n    let n = Math.imul(state ^ (state >>> 15), state | 1);\n    n ^= n + Math.imul(n ^ (n >>> 7), n | 61);\n    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;\n  };\n}\n\n// Read the same source positions in both channels. Only one grid cell needs a\n// scratch buffer, even when the composition runs for a full minute.\nfunction applyGlitch(left, right, sampleRate, tempo, glitch) {\n  if (!glitch?.enabled || !sampleRate || left.length !== right.length) return;\n  const mix = Number.isFinite(glitch.mix) ? Math.max(0, Math.min(1, glitch.mix)) : DEFAULT_GLITCH.mix;\n  if (!mix || !left.length) return;\n  const mode = Object.hasOwn(GLITCH_MODES, glitch.mode) ? glitch.mode : DEFAULT_GLITCH.mode;\n  const rate = GLITCH_RATES.includes(glitch.rate) ? glitch.rate : DEFAULT_GLITCH.rate;\n  const bpm = Number.isFinite(tempo) ? Math.max(48, Math.min(160, tempo)) : 88;\n  const cellFrames = Math.max(8, sampleRate * 60 / bpm * 4 / Number(rate.slice(2)));\n  if (mode === 'cathedral' || mode === 'packet' || mode === 'undertow') {\n    const seed = Number.isInteger(glitch.seed) ? glitch.seed : DEFAULT_GLITCH.seed;\n    applyPerformance(left, right, sampleRate, cellFrames, mode, mix, seed);\n    return;\n  }\n  const capacity = Math.min(left.length, Math.ceil(cellFrames));\n  const sourceL = new Float32Array(capacity), sourceR = new Float32Array(capacity);\n  const random = patternRandom(Number.isInteger(glitch.seed) ? glitch.seed : DEFAULT_GLITCH.seed);\n  let start = 0;\n  for (let step = 0; start < left.length; step++) {\n    const end = Math.min(left.length, Math.round((step + 1) * cellFrames));\n    const count = end - start;\n    const chance = random();\n    // A downbeat anchors each eight-step phrase. The intervening dry cells\n    // let the original instruments and reverb speak between edits.\n    if (count >= 8 && (step % 8 === 0 || chance < .48)) {\n      const type = mode === 'scatter' ? scatterModes[Math.floor(random() * scatterModes.length)] : mode;\n      const shape = random();\n      const fade = Math.max(1, Math.min(Math.round(.004 * sampleRate), Math.floor(count / 10)));\n      const repeats = 3 + Math.floor(shape * 5);\n      const grain = Math.max(2, Math.floor(count / repeats));\n      const seam = Math.max(1, Math.min(fade, Math.floor(grain / 4)));\n      const heldFrames = Math.max(2, Math.round(sampleRate / (520 + shape * 2600)));\n      const gapStart = Math.floor(count * (.04 + .20 * shape));\n      const gapEnd = Math.floor(count * (.76 + .18 * shape));\n      const first = type === 'reverse' ? Math.floor(count * .13 * shape) : 0;\n      const last = count - 1 - (type === 'reverse' ? Math.floor(count * .19 * (1 - shape)) : 0);\n      sourceL.set(left.subarray(start, end));\n      sourceR.set(right.subarray(start, end));\n      for (let j = first; j <= last; j++) {\n        let pos = j, oldPos = j, oldWeight = 0, wetGain = 1;\n        switch (type) {\n          case 'stutter':\n            pos = j % grain;\n            if (j >= grain && pos < seam) {\n              oldPos = pos + grain;\n              oldWeight = (seam - pos) / seam;\n            }\n            break;\n          case 'reverse':\n            pos = last - (j - first);\n            break;\n          case 'hold':\n            pos = j - j % heldFrames;\n            break;\n          case 'dropout':\n            wetGain = 1 - Math.max(0, Math.min(1, (j - gapStart) / fade, (gapEnd - j) / fade));\n            break;\n        }\n        const edge = Math.min(1, (j - first) / fade, (last - j) / fade);\n        const wet = mix * edge * edge * (3 - 2 * edge);\n        const a = (sourceL[pos] + (sourceL[oldPos] - sourceL[pos]) * oldWeight) * wetGain;\n        const b = (sourceR[pos] + (sourceR[oldPos] - sourceR[pos]) * oldWeight) * wetGain;\n        left[start + j] = sourceL[j] + wet * (a - sourceL[j]);\n        right[start + j] = sourceR[j] + wet * (b - sourceR[j]);\n      }\n    }\n    start = end;\n  }\n}\n\nreturn {GLITCH_MODES,GLITCH_RATES,MAX_GLITCH_SEED,DEFAULT_GLITCH,applyGlitch};\n})();\nmodules[\"duration.mjs\"]=(()=>{\nconst MIN_DURATION = 1;\nconst MAX_DURATION = 60;\nconst MAX_LAYER_NOTES = 256;\nconst MIN_NOTE_LENGTH = .001;\n\n// Keep the musical positions of every lane, including hand edits and locks.\n// Durations are in seconds. Arrangement boundaries are already fractions.\nfunction resizeScore(patch, duration) {\n  const ratio = duration / patch.duration;\n  for (const track of patch.tracks) {\n    for (const note of track.notes) {\n      note.time = Math.min(duration - MIN_NOTE_LENGTH, Math.max(0, note.time * ratio));\n      note.length = Math.max(MIN_NOTE_LENGTH, Math.min(duration - note.time, note.length * ratio));\n    }\n  }\n  patch.duration = duration;\n}\n\nreturn {MIN_DURATION,MAX_DURATION,MAX_LAYER_NOTES,MIN_NOTE_LENGTH,resizeScore};\n})();\nmodules[\"synth.mjs\"]=(()=>{\n/* Uniflora Splash ROM. Deterministic offline synthesis and integer PCM encoding. */\nconst {applyGlitch}=modules[\"glitch.mjs\"];\nconst {MIN_DURATION,MAX_DURATION}=modules[\"duration.mjs\"];\n\nconst TAU = Math.PI * 2;\nconst LIMIT = 16384;\nconst sine = Float32Array.from({ length: LIMIT + 1 }, (_, i) => Math.sin(i * TAU / LIMIT));\nconst clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));\nconst norm = (x, fallback, lo = 0, hi = 1) => Number.isFinite(x) ? clamp(x, lo, hi) : fallback;\n\nfunction sinCycle(phase) {\n  const index = LIMIT * (phase - Math.floor(phase));\n  const i = index | 0;\n  return sine[i] + (sine[i + 1] - sine[i]) * (index - i);\n}\n\nfunction noiseSource(seed) {\n  let state = (seed >>> 0) || 0xb5e1739;\n  return () => {\n    state ^= state << 13;\n    state ^= state >>> 17;\n    state ^= state << 5;\n    return (state >>> 0) / 4294967296;\n  };\n}\n\n/* Values describe distinct instrument envelopes before a player's edits. */\nconst voices = {\n  bell:    { rise: .010, fall: .28, sustain: .055, tail: .48, level: .44 },\n  glass:   { rise: .021, fall: .50, sustain: .17,  tail: .56, level: .37 },\n  epiano:  { rise: .004, fall: .26, sustain: .25,  tail: .105, level: .38 },\n  choir:   { rise: .130, fall: .53, sustain: .87,  tail: .28, level: .34 },\n  strings: { rise: .095, fall: .44, sustain: .89,  tail: .25, level: .26 },\n  mallet:  { rise: .003, fall: .115,sustain: .039, tail: .14, level: .45 },\n  reed:    { rise: .042, fall: .24, sustain: .70,  tail: .13, level: .31 },\n  bass:    { rise: .008, fall: .22, sustain: .43,  tail: .16, level: .47 }\n};\n\nfunction vocalPartials(hz, brightness, sr) {\n  const count = Math.min(16, Math.floor(sr * .45 / hz));\n  const partials = [];\n  for (let h = 1; h <= count; h++) {\n    const f = hz * h;\n    const bump = (center, spread) => Math.exp(-Math.pow((f - center) / spread, 2));\n    const gain = (.21 + 1.25 * bump(660, 205) + (.34 + brightness) * bump(1280, 320)\n                      + .43 * brightness * bump(2420, 450)) / h;\n    partials.push([h, gain + (h === 1 ? .36 : 0)]);\n  }\n  return partials;\n}\n\nfunction noteVoice(busL, busR, sr, track, note, seed) {\n  const which = Object.hasOwn(voices, track.instrument) ? track.instrument : 'bell';\n  const shape = voices[which];\n  const random = noiseSource(seed);\n  const pitch = norm(note.midi, 69, 24, 105);\n  const hz = 440 * 2 ** ((pitch - 69 + (random() - .5) * .018) / 12);\n  const start = Math.max(0, Math.round(norm(note.time, 0, 0, 120) * sr));\n  if (start >= busL.length) return;\n  const hold = Math.max(.025, norm(note.length, .25, .012, 60));\n  const brightness = norm(track.brightness, .65);\n  const attack = shape.rise * (.23 + 1.36 * norm(track.attack, .45))\n               + .22 * norm(track.attack, .45) ** 3;\n  const release = shape.tail * (.29 + 2.45 * norm(track.release, .45));\n  const decay = shape.fall * (.8 + .17 * random());\n  const steps = Math.min(busL.length - start, Math.ceil((hold + release * 6.4) * sr));\n  const off = Math.round(hold * sr);\n  const attackRise = 1 - Math.exp(-1 / (sr * attack));\n  const decayFactor = Math.exp(-1 / (sr * decay));\n  const releaseFactor = Math.exp(-1 / (sr * release));\n  const strikeFactor = Math.exp(-1 / (sr * (.034 + .086 * brightness)));\n  const level = shape.level * norm(note.velocity, .78);\n  const pan = norm(track.pan, 0, -1, 1);\n  const lp = Math.cos((1 + pan) * Math.PI / 4) * level;\n  const rp = Math.sin((1 + pan) * Math.PI / 4) * level;\n  const increment = hz / sr;\n  const warmFilter = 1 - Math.exp(-TAU * Math.min(sr * .44, 1250 + brightness * 9100) / sr);\n  const safe = multiple => hz * multiple < sr * .47 ? 1 : 0;\n  const p2 = safe(2), p3 = safe(3), p4 = safe(4.04), p5 = safe(5.19), p7 = safe(7.01);\n  const brightUpper = brightness * (.55 + .45 * brightness);\n  const formants = which === 'choir' ? vocalPartials(hz, brightness, sr) : null;\n  const detune = 1 + (.0017 + .0021 * random());\n  const vibrato = (3.4 + random() * 1.6) / sr;\n  const vibratoPhase = random();\n  let rise = 0, decayEnv = 1, releaseEnv = 1, strike = 1, phase = 0;\n  let v = vibratoPhase, soft = 0;\n  for (let n = 0; n < steps; n++) {\n    rise += (1 - rise) * attackRise;\n    if (n >= off) releaseEnv *= releaseFactor;\n    const env = rise * (shape.sustain + (1 - shape.sustain) * decayEnv) * releaseEnv;\n    const vibr = sinCycle(v);\n    let sound, side = 0;\n    switch (which) {\n      case 'bell':\n        sound = sinCycle(phase + .035 * strike * sinCycle(phase * 2.64))\n              + p2 * (.27 + .16 * brightness) * sinCycle(phase * 2.014)\n              + p4 * (.12 + .20 * brightness) * strike * sinCycle(phase * 4.04)\n              + p5 * .17 * brightUpper * strike * sinCycle(phase * 5.19);\n        break;\n      case 'glass':\n        sound = .82 * sinCycle(phase) + .21 * sinCycle(phase * detune)\n              + p2 * (.18 + .33 * brightness) * sinCycle(phase * 2.008 + .01 * vibr)\n              + p4 * .20 * brightUpper * sinCycle(phase * 3.77) * (.34 + .66 * strike);\n        side = .055 * (sinCycle(phase * detune) - sinCycle(phase));\n        break;\n      case 'epiano': {\n        const pickup = sinCycle(phase + (.035 + .13 * brightness * strike) * sinCycle(phase))\n                     + p2 * .26 * sinCycle(phase * 2 + .047);\n        sound = pickup * (1 - .13 * pickup * pickup)\n              + p4 * (.11 + .48 * brightUpper) * strike * sinCycle(phase * 3.958)\n              + p7 * .095 * brightUpper * strike * sinCycle(phase * 7.01);\n        break;\n      }\n      case 'choir': {\n        const wobble = .025 * vibr + .010 * sinCycle(v * .43);\n        sound = 0;\n        for (const [harmonic, gain] of formants) {\n          sound += gain * sinCycle(harmonic * (phase + wobble));\n        }\n        sound = sound * .64 + .23 * sinCycle(phase * detune + wobble);\n        side = .105 * (sinCycle(phase * detune + .1) - sinCycle(phase / detune));\n        break;\n      }\n      case 'strings': {\n        const ph = phase + .039 * vibr;\n        let upper = .40 * p2 * sinCycle(2 * ph) + .30 * p3 * sinCycle(3 * ph)\n                  + .22 * p4 * sinCycle(4 * ph) + .17 * p5 * sinCycle(5 * ph)\n                  + .13 * p7 * sinCycle(7 * ph);\n        sound = .55 * sinCycle(ph) + .25 * sinCycle(phase * detune - .023 * vibr)\n              + .20 * sinCycle(phase / detune + .018 * vibr)\n              + (.49 + .53 * brightness) * upper;\n        side = .12 * (sinCycle(phase * detune) - sinCycle(phase / detune));\n        break;\n      }\n      case 'mallet':\n        sound = sinCycle(phase + (.018 + (.12 + .35 * brightness) * strike)\n                               * sinCycle(phase * 2 + .044 * strike * sinCycle(phase * 3.49)))\n              + p3 * .14 * strike * sinCycle(phase * 3.006);\n        break;\n      case 'reed': {\n        const ph = phase + .021 * vibr;\n        sound = .89 * sinCycle(ph) + p3 * (.19 + .23 * brightness) * sinCycle(ph * 3)\n              + p5 * .24 * brightUpper * sinCycle(ph * 5)\n              + p2 * .12 * sinCycle(ph * 2.002);\n        break;\n      }\n      default:\n        sound = sinCycle(phase + .052 * strike * sinCycle(phase * 2))\n              + p2 * (.13 + .27 * brightness * decayEnv) * sinCycle(phase * 2)\n              + p3 * .15 * brightUpper * decayEnv * sinCycle(phase * 3);\n    }\n    soft += (sound - soft) * warmFilter;\n    busL[start + n] += (soft + side) * lp * env;\n    busR[start + n] += (soft - side) * rp * env;\n    phase += increment;\n    v += vibrato;\n    decayEnv *= decayFactor;\n    strike *= strikeFactor;\n  }\n}\n\nfunction addTrack(dryL, dryR, sendL, sendR, sr, track, seed, grain, l, r) {\n  const volume = norm(track.gain, .75);\n  if (!volume || !Array.isArray(track.notes) || !track.notes.length) return;\n  l.fill(0);\n  r.fill(0);\n  track.notes.slice(0, 256).forEach((note, index) =>\n    noteVoice(l, r, sr, track, note, seed ^ Math.imul(index + 1, 2654435761)));\n  // Each voice has an independent under-driven sampler; low-level releases\n  // cross a handful of codes and carry that grain into the room.\n  const bins = 2 ** (9 - 5.5 * grain);\n  const hold = Math.max(1, Math.round(sr / (27000 - 18000 * grain)));\n  const reconstruction = 1 - Math.exp(-TAU * Math.min(sr * .44, 13800 - 9200 * grain) / sr);\n  const send = norm(track.send, .55);\n  let heldL = 0, heldR = 0, filteredL = 0, filteredR = 0;\n  for (let i = 0; i < l.length; i++) {\n    if (i % hold === 0) {\n      heldL = Math.round(l[i] * bins) / bins;\n      heldR = Math.round(r[i] * bins) / bins;\n    }\n    filteredL += (heldL - filteredL) * reconstruction;\n    filteredR += (heldR - filteredR) * reconstruction;\n    const vl = volume * (l[i] + grain * (filteredL - l[i]));\n    const vr = volume * (r[i] + grain * (filteredR - r[i]));\n    dryL[i] += vl; dryR[i] += vr;\n    sendL[i] += vl * send; sendR[i] += vr * send;\n  }\n}\n\nfunction renderEffects(l, r, sL, sR, sr, fx, seed) {\n  const space = norm(fx.space, .55), echo = norm(fx.echo, .45);\n  if (!space && !echo) return;\n  const decay = norm(fx.decay, 3.55, .6, 5);\n  const dl = norm(fx.delayMs, 332, 100, 700) * .001;\n  const feedback = norm(fx.feedback, .48, 0, .8);\n  const random = noiseSource(seed ^ 0x48dca67f);\n  const times = [.0533, .0717, .1031, .1273];\n  const lines = times.map(t => new Float32Array(Math.ceil((t + .0012 * random()) * sr)));\n  const idx = [0, 0, 0, 0], hp = [0, 0, 0, 0];\n  const regen = lines.map(line => Math.pow(.001, line.length / sr / decay));\n  const input = regen.map(x => Math.sqrt(1 - x * x));\n  const heads = [new Float32Array(Math.max(1, Math.round(sr * dl))),\n                 new Float32Array(Math.max(1, Math.round(sr * dl * 1.648)))];\n  const smooth = 1 - Math.exp(-TAU * 2450 / sr);\n  const echolp = 1 - Math.exp(-TAU * 3100 / sr);\n  let p0 = 0, p1 = 0, tone0 = 0, tone1 = 0;\n  let mud = 0;\n  const hpRate = 1 - Math.exp(-TAU * 120 / sr);\n  for (let i = 0; i < l.length; i++) {\n    const a = lines[0][idx[0]], b = lines[1][idx[1]];\n    const c = lines[2][idx[2]], d = lines[3][idx[3]];\n    const mono = .5 * (sL[i] + sR[i]);\n    mud += (mono - mud) * hpRate;\n    const wetIn = mono - .77 * mud;\n    const side = .5 * (sL[i] - sR[i]);\n    const u = (a + b + c + d) * .5, v = (a - b + c - d) * .5;\n    const w = (a + b - c - d) * .5, z = (a - b - c + d) * .5;\n    hp[0] += smooth * (u - hp[0]); hp[1] += smooth * (v - hp[1]);\n    hp[2] += smooth * (w - hp[2]); hp[3] += smooth * (z - hp[3]);\n    lines[0][idx[0]] = (wetIn + side) * input[0] + (.48 * u + .52 * hp[0]) * regen[0];\n    lines[1][idx[1]] = (wetIn - side) * input[1] + (.48 * v + .52 * hp[1]) * regen[1];\n    lines[2][idx[2]] = (-wetIn + side) * input[2] + (.48 * w + .52 * hp[2]) * regen[2];\n    lines[3][idx[3]] = (wetIn + side) * input[3] + (.48 * z + .52 * hp[3]) * regen[3];\n    for (let k = 0; k < 4; k++) if (++idx[k] === lines[k].length) idx[k] = 0;\n    const hallL = (.72 * v + .47 * w) * space;\n    const hallR = (.72 * v - .47 * w) * space;\n    tone0 += echolp * (heads[0][p0] - tone0);\n    tone1 += echolp * (heads[1][p1] - tone1);\n    heads[0][p0] = .76 * sL[i] + .24 * mono + .40 * hallL + feedback * (.68 * tone0 + .32 * tone1);\n    heads[1][p1] = .76 * sR[i] + .24 * mono + .40 * hallR + feedback * (.28 * tone0 + .72 * tone1);\n    if (++p0 === heads[0].length) p0 = 0;\n    if (++p1 === heads[1].length) p1 = 0;\n    l[i] += hallL + echo * (.75 * tone0 + .22 * tone1);\n    r[i] += hallR + echo * (.24 * tone0 + .65 * tone1);\n  }\n}\n\nfunction encode(l, r, sampleRate, bits, master) {\n  const bytes = bits === 8 ? 1 : 2;\n  const wav = new ArrayBuffer(44 + bytes * 2 * l.length);\n  const out = new DataView(wav);\n  const tag = (at, value) => { for (let i = 0; i < value.length; i++) out.setUint8(at + i, value.charCodeAt(i)); };\n  tag(0, 'RIFF'); out.setUint32(4, wav.byteLength - 8, true); tag(8, 'WAVE');\n  tag(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true);\n  out.setUint16(22, 2, true); out.setUint32(24, sampleRate, true);\n  out.setUint32(28, sampleRate * 2 * bytes, true); out.setUint16(32, 2 * bytes, true);\n  out.setUint16(34, 8 * bytes, true); tag(36, 'data'); out.setUint32(40, wav.byteLength - 44, true);\n  const scale = 2 ** (bits - 1);\n  const startFade = Math.max(1, Math.round(.003 * sampleRate));\n  const endFade = Math.min(Math.round(sampleRate * .12), l.length);\n  let p = 44;\n  for (let i = 0; i < l.length; i++) {\n    let f = Math.min(1, i / startFade, (l.length - 1 - i) / endFade);\n    f = f * f * (3 - 2 * f);\n    for (let ch = 0; ch < 2; ch++) {\n      const track = ch === 0 ? l : r;\n      const x = track[i] * 1.24;\n      // A static soft ceiling leaves intentional relative fader movements intact.\n      const y = x / Math.sqrt(1 + x * x) * master * f * .96;\n      const q = clamp(Math.round(y * scale), -scale, scale - 1) || 0;\n      track[i] = q / scale;\n      if (bytes === 1) out.setUint8(p, q + 128);\n      else out.setInt16(p, bits === 12 ? q * 16 : q, true);\n      p += bytes;\n    }\n  }\n  return wav;\n}\n\nfunction renderAudio(state) {\n  const fx = state.fx || {};\n  const sr = [11025, 22050, 44100].includes(Number(fx.sampleRate)) ? Number(fx.sampleRate) : 22050;\n  const bits = [8, 12, 16].includes(Number(fx.bitDepth)) ? Number(fx.bitDepth) : 8;\n  const duration = norm(state.duration, 7.6, MIN_DURATION, MAX_DURATION);\n  const length = Math.max(1, Math.round(duration * sr));\n  const left = new Float32Array(length), right = new Float32Array(length);\n  const sendL = new Float32Array(length), sendR = new Float32Array(length);\n  const seed = Number(state.audioSeed ?? state.seed) >>> 0;\n  const tracks = Array.isArray(state.tracks) ? state.tracks.slice(0, 32) : [];\n  const solo = tracks.some(track => track.solo);\n  const layerL = new Float32Array(length), layerR = new Float32Array(length);\n  tracks.forEach((track, i) => {\n    if (!track.mute && (!solo || track.solo)) {\n      addTrack(left, right, sendL, sendR, sr, track,\n               seed ^ Math.imul(i + 1, 2246822519), norm(fx.grain, .52), layerL, layerR);\n    }\n  });\n  renderEffects(left, right, sendL, sendR, sr, fx, seed);\n  applyGlitch(left, right, sr, state.tempo, state.glitch);\n  const wav = encode(left, right, sr, bits, norm(fx.master, .84));\n  return { sampleRate: sr, left, right, wav };\n}\n\nreturn {renderAudio};\n})();\nmodules[\"preview-audio.mjs\"]=(()=>{\nconst {renderAudio}=modules[\"synth.mjs\"];\n\n// The scope needs the outer stereo envelope, while playback uses the full WAV.\nfunction renderPreview(state) {\n  const {sampleRate, left, right, wav} = renderAudio(state);\n  const width = Math.min(2048, left.length);\n  const high = new Float32Array(width);\n  const low = new Float32Array(width);\n  for (let column = 0; column < width; column++) {\n    const first = Math.floor(column * left.length / width);\n    const end = Math.floor((column + 1) * left.length / width);\n    let maximum = -Infinity;\n    let minimum = Infinity;\n    for (let frame = first; frame < end; frame++) {\n      maximum = Math.max(maximum, left[frame], right[frame]);\n      minimum = Math.min(minimum, left[frame], right[frame]);\n    }\n    high[column] = maximum;\n    low[column] = minimum;\n  }\n  return {sampleRate, high, low, wav};\n}\n\nreturn {renderPreview};\n})();\nmodules[\"audio-worker.mjs\"]=(()=>{\nconst {renderPreview}=modules[\"preview-audio.mjs\"];\n\nself.onmessage = ({ data }) => {\n  const { id, state } = data;\n  try {\n    const result = renderPreview(state);\n    self.postMessage({ id, ...result }, [result.high.buffer, result.low.buffer, result.wav]);\n  } catch (error) {\n    self.postMessage({ id, error: error?.message || 'The audio render failed.' });\n  }\n};\n\nreturn {};\n})();\n})();"],{type:"text/javascript"})),{type:'module'});
   worker.onmessage=e=>getResult(e.data);
   worker.onerror=event=>{event.preventDefault();worker?.terminate();worker=null;running=false;launchRender();};
 } catch { worker=null; }
@@ -2755,7 +3379,7 @@ const refreshGlitch=mountGlitch({
   getState:()=>state,
   onEdit:(glitch,key)=>{
     remember(key==='mix'?'glitch/mix':'');
-    state.glitch=glitch;persist();stale();
+    state.glitch=glitch;persist();stale();refreshPerformances();
   }
 });
 const refreshVariations=mountVariations(el('variations'),{
@@ -2769,11 +3393,41 @@ const refreshVariations=mountVariations(el('variations'),{
     remember();state=next;replaced();
   }
 });
+const performanceSelect=el('performance-select');
+options(performanceSelect,PERFORMANCES.map(p=>[p.id,p.title]));
+function describePerformance(){
+  const choice=PERFORMANCES.find(p=>p.id===performanceSelect.value);
+  el('performance-description').textContent=choice.description;
+  el('performance-feedback').textContent='';
+}
+function refreshPerformances(){
+  if (PERFORMANCES.some(p=>p.id===state.glitch?.mode)) performanceSelect.value=state.glitch.mode;
+  describePerformance();
+}
+performanceSelect.onchange=describePerformance;
+el('performance-load').onclick=()=>{
+  const next=createPerformance(performanceSelect.value,state.durationCustomized?state.duration:undefined);
+  remember();state=next;replaced();
+  el('performance-feedback').textContent='Loaded '+state.title+' · '+seconds(state.duration)+'.';
+};
+el('performance-apply').onclick=()=>{
+  const glitch=getPerformanceGlitch(performanceSelect.value);
+  if (!Object.keys(glitch).every(key=>state.glitch?.[key]===glitch[key])) {
+    remember();state.glitch=glitch;replaced();
+  }
+  el('performance-feedback').textContent='Processing '+(state.title||'your score')+' with '+performanceSelect.selectedOptions[0].text+'.';
+};
+const refreshDirection=mountDirection(el('cue-direction'),{
+  getState:()=>state,
+  onLoad:patch=>{remember();state=patch;replaced();}
+});
+refreshPerformances();
+
 function rollSeed(){
   return el('roll-seed').checked?crypto.getRandomValues(new Uint32Array(1))[0]:state.seed;
 }
 function replaced(){
-  persist();stale();syncControls();refreshEditor();refreshVariations();refreshGlitch();
+  persist();stale();syncControls();refreshEditor();refreshVariations();refreshGlitch();refreshPerformances();refreshDirection();
 }
 function history(from,to){
   if(!from.length)return;
@@ -2861,7 +3515,7 @@ for(const id of ['variation','density','tempo','root','mode','seed']){
 el('patch-title').oninput=()=>{
   remember('patch-title');state.title=el('patch-title').value.slice(0,80);persist();monitor();
 };
-el('glitch-preview').onclick=el('play').onclick=async()=>{
+el('performance-play').onclick=el('glitch-preview').onclick=el('play').onclick=async()=>{
   if(!sound || !rendered)return;
   if(!sound.paused){stop();status('Ready');return;}
   const current=sound, token=++audioRequest;

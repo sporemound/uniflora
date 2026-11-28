@@ -17,7 +17,7 @@ Path('build/manifest.xml').write_text(manifest)
 PY
 cp dist/Splash-Composer.html build/assets/
 "$tools/aapt2" compile --dir android/src/main/res -o build/resources.zip
-"$tools/aapt2" link --manifest build/manifest.xml -I "$platform" --min-sdk-version 26 --target-sdk-version 35 --version-code 3 --version-name 1.1.1 -A build/assets -o build/package.apk build/resources.zip
+"$tools/aapt2" link --manifest build/manifest.xml -I "$platform" --min-sdk-version 26 --target-sdk-version 35 --version-code 4 --version-name 1.2.0 -A build/assets -o build/package.apk build/resources.zip
 mapfile -t sources < <(find android/src/main/java -name '*.java')
 javac --release 8 -classpath "$platform" -d build/classes "${sources[@]}"
 jar cf build/host.jar -C build/classes .

@@ -26,7 +26,7 @@ emulator="$ANDROID_HOME/emulator/emulator"
 "$emulator" -accel-check
 "$emulator" -version
 adb start-server
-"$emulator" -avd splash-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -feature -Vulkan -memory 2048 -partition-size 2048 >"$RUNNER_TEMP/emulator.log" 2>&1 &
+"$emulator" -avd splash-smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu software -feature -Vulkan -memory 3072 -partition-size 2048 >"$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
   local result=$?
@@ -48,8 +48,10 @@ for ((i=0;i<120;i++)); do
   sleep 2
 done
 test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-adb shell wm size 1080x2200
+adb shell wm size 1080x1920
 adb shell wm density 280
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure show_ime_with_hard_keyboard 0
 adb shell input keyevent 82
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
@@ -59,10 +61,12 @@ adb shell dumpsys package garden.uniflora.splash | awk '/versionCode|versionName
 adb shell cmd package list packages -U garden.uniflora.splash > "$RUNNER_TEMP/pre-update-uid"
 adb install -r ci-fixtures/Splash-Composer-v110.apk
 adb shell dumpsys package garden.uniflora.splash | grep -F 'versionName=1.1.0'
+adb install -r ci-fixtures/Splash-Composer-v111.apk
+adb shell dumpsys package garden.uniflora.splash | grep -F 'versionName=1.1.1'
 adb install -r "$test_apk"
 adb shell cmd package list packages -U garden.uniflora.splash > "$RUNNER_TEMP/post-update-uid"
 cmp "$RUNNER_TEMP/pre-update-uid" "$RUNNER_TEMP/post-update-uid"
-adb shell dumpsys package garden.uniflora.splash | grep -F 'versionName=1.1.1'
+adb shell dumpsys package garden.uniflora.splash | grep -F 'versionName=1.2.0'
 adb push ci-fixtures/Maximum.splash.json /sdcard/Download/Maximum.splash.json
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Maximum.splash.json
 adb shell svc wifi disable

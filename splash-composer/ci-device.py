@@ -4,6 +4,8 @@ import io
 import re
 import subprocess
 import time
+import traceback
+import unicodedata
 import wave
 import xml.etree.ElementTree as ET
 
@@ -40,18 +42,36 @@ def go_top():
         adb("shell","input","swipe","400","400","400","1800","110")
 
 
-def find(name, matcher, scroll=0, tries=10):
+def launch():
+    adb("shell","am","start","-W","-n",PACKAGE+"/.SplashActivity")
+
+
+def find(name, matcher, scroll=0, tries=12):
+    resumed=False
     for i in range(tries):
         ui=nodes()
-        for n in ui:
-            if n.get("enabled") == "true" and xy(n) and matcher(n):
+        entries={s for n in ui for s in values(n)}
+        if "pixel launcher isn't responding" in entries:
+            close=next(n for n in ui if "android:id/aerr_close" in values(n))
+            tap(close)
+            launch()
+            continue
+        if not resumed and any("nexuslauncher:id/" in e for e in entries):
+            launch()
+            resumed=True
+            continue
+        hits=[n for n in ui if xy(n) and matcher(n)]
+        for n in hits:
+            if n.get("enabled")=="true":
                 return n
         if i == 0 or i+1 == tries:
             print("Seeking",name,[(n.get("class","").split(".")[-1],sorted(values(n)),n.get("bounds")) for n in ui if values(n) and xy(n)][:65],flush=True)
-        if scroll and i < tries-3:
-            swipe(scroll)
-        else:
+        if hits or not scroll:
             time.sleep(.5)
+        elif i == tries//2:
+            go_top()
+        else:
+            swipe(scroll)
     raise RuntimeError(f"Android control unavailable: {name}")
 
 
@@ -74,7 +94,7 @@ def wait_picker():
 
 def saved_wav(name,seconds,width,rate):
     go_top()
-    tap(named("download wav", tries=28))
+    tap(named("download wav",scroll=1,tries=28))
     wait_picker()
     tap(named("save"))
     path = Path("/tmp/"+name+".wav")
@@ -99,26 +119,54 @@ def saved_wav(name,seconds,width,rate):
     raise RuntimeError("WAV did not reach the full RIFF byte length")
 
 
-def test():
-    named("phosphor wake")
-    n=find("Total duration field",lambda n: "duration-seconds" in values(n) or
-           n.get("class","").endswith("EditText") and any("total duration" in label or label=="7.6" for label in values(n)),scroll=1)
+def fresh_case():
+    adb("shell","pm","clear",PACKAGE)
+    launch()
+    named("load performance",scroll=1,tries=15)
+    go_top()
+
+
+def choose_packet():
+    choice=find("Performance select",lambda n: n.get("clickable")=="true" and
+                any(v=="performance" or v.endswith(", performance") or v=="performance-select" for v in values(n)),scroll=1)
+    tap(choice)
+    packet=lambda n:any("packet seance" in unicodedata.normalize("NFKD",v).encode("ascii","ignore").decode() for v in values(n))
+    tap(find("Packet Séance option",packet,tries=8))
+    tap(named("load performance",scroll=1))
+    go_top()
+    # The selected option alone does not prove the patch was loaded. Require the
+    # monitor's heading (Android exposes a WebView heading as static text).
+    find("Packet Séance monitor",lambda n: n.get("class","").endswith("TextView") and packet(n),scroll=1,tries=12)
+    print("PASS: Packet Séance loaded from the performance selector.",flush=True)
+
+
+def set_duration():
+    go_top()
+    n=find("Total duration field",lambda n: n.get("class","").endswith("EditText") and
+           any("total duration" in label or "duration-seconds" in label for label in values(n)),scroll=1)
     tap(n)
     adb("shell","input","keycombination","KEYCODE_CTRL_LEFT","KEYCODE_A")
     adb("shell","input","text","4.5")
     adb("shell","input","keyevent","KEYCODE_ENTER")
-    print("After committing duration", [sorted(values(n)) for n in nodes() if xy(n) and any("4.5" in label for label in values(n))], flush=True)
-    dry=saved_wav("dry",4.5,1,22050)
+    print("After committing duration",[sorted(values(n)) for n in nodes() if xy(n) and any("4.5" in label for label in values(n))],flush=True)
+
+
+def short_case():
+    choose_packet()
+    set_duration()
+    wet=saved_wav("Packet-processed",4.5,1,22050)
     go_top()
-    enable=find("Enable glitch",lambda n: any("enable glitch" in label or "glitch-enabled" in label for label in values(n)),scroll=1,tries=17)
-    tap(enable)
-    # The post-toggle reroll button is disabled whenever processing is bypassed.
-    enabled=named("new pattern",scroll=1)
-    assert enabled.get("enabled") == "true"
-    wet=saved_wav("wet",4.5,1,22050)
+    check=find("Enable glitch",lambda n: n.get("class","").endswith("CheckBox") and
+               any("enable glitch" in label or "glitch-enabled" in label for label in values(n)),scroll=1,tries=18)
+    assert check.get("checked")=="true",check.attrib
+    tap(check)
+    dry=saved_wav("Packet-bypassed",4.5,1,22050)
     differing=sum(a!=b for a,b in zip(dry,wet))
     assert differing>100, f"Dry and processed signals only differed in {differing} samples"
-    print(f"PASS: changing the glitch switch in the original editor changed {differing:,} PCM sample values.",flush=True)
+    print(f"PASS: bypassing Packet Séance in the editor changed {differing:,} PCM samples.",flush=True)
+
+
+def max_case():
     go_top()
     tap(named("open patch",scroll=-1))
     wait_picker()
@@ -132,13 +180,20 @@ def test():
     go_top()
     named("maximum",tries=12)
     saved_wav("max",60,2,44100)
-    assert "FATAL EXCEPTION" not in adb("logcat","-d","-s","AndroidRuntime:E")
 
 
 if __name__=="__main__":
-    try:
-        test()
-    except Exception:
-        print("APP UI", [(sorted(values(n)),n.get("bounds")) for n in nodes() if values(n) and xy(n)][:120],flush=True)
-        print("ERRORS",adb("logcat","-d","-s","AndroidRuntime:E","chromium:E","ActivityTaskManager:I","ActivityManager:I")[-10000:],flush=True)
-        raise
+    errors=[]
+    for name,case in [("maximum export",max_case),("performance & custom duration",short_case)]:
+        print("Running",name,flush=True)
+        try:
+            fresh_case()
+            case()
+        except Exception as exc:
+            errors.append((name,repr(exc)))
+            traceback.print_exc()
+            print("APP UI",[(sorted(values(n)),n.get("bounds")) for n in nodes() if values(n) and xy(n)][:120],flush=True)
+            print("ERRORS",adb("logcat","-d","-s","AndroidRuntime:E","chromium:E","ActivityTaskManager:I","ActivityManager:I")[-10000:],flush=True)
+    if errors:
+        raise RuntimeError(errors)
+    assert "FATAL EXCEPTION" not in adb("logcat","-d","-s","AndroidRuntime:E")
