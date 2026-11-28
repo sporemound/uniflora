@@ -1,0 +1,32 @@
+name: Build Splash Composer for Android
+on:
+  push:
+    branches:
+      - codex/splash-composer-android-20261127
+    paths:
+      - 'splash-composer/**'
+  pull_request:
+    paths:
+      - 'splash-composer/**'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: github.event_name == 'push' || github.head_ref == 'codex/splash-composer-android-20261127'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and inspect APK
+        working-directory: splash-composer
+        run: bash ci-build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Splash-Composer-Android
+          path: splash-composer/out/Splash-Composer-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
