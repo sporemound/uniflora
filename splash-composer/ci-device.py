@@ -74,7 +74,7 @@ def wait_picker():
 
 def saved_wav(name,seconds,width,rate):
     go_top()
-    tap(named("download wav", scroll=1, tries=16))
+    tap(named("download wav", tries=28))
     wait_picker()
     tap(named("save"))
     path = Path("/tmp/"+name+".wav")
@@ -106,9 +106,8 @@ def test():
     tap(n)
     adb("shell","input","keycombination","KEYCODE_CTRL_LEFT","KEYCODE_A")
     adb("shell","input","text","4.5")
-    adb("shell","input","keyevent","KEYCODE_TAB")
-    if re.search(r"(mInputShown|isInputViewShown)=true",adb("shell","dumpsys","input_method")):
-        adb("shell","input","keyevent","KEYCODE_BACK")
+    adb("shell","input","keyevent","KEYCODE_ENTER")
+    print("After committing duration", [sorted(values(n)) for n in nodes() if xy(n) and any("4.5" in label for label in values(n))], flush=True)
     dry=saved_wav("dry",4.5,1,22050)
     go_top()
     enable=find("Enable glitch",lambda n: any("enable glitch" in label or "glitch-enabled" in label for label in values(n)),scroll=1,tries=17)
@@ -141,5 +140,5 @@ if __name__=="__main__":
         test()
     except Exception:
         print("APP UI", [(sorted(values(n)),n.get("bounds")) for n in nodes() if values(n) and xy(n)][:120],flush=True)
-        print("ERRORS",adb("logcat","-d","-s","AndroidRuntime:E","chromium:E")[-4500:],flush=True)
+        print("ERRORS",adb("logcat","-d","-s","AndroidRuntime:E","chromium:E","ActivityTaskManager:I","ActivityManager:I")[-10000:],flush=True)
         raise
