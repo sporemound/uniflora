@@ -127,11 +127,21 @@ def fresh_case():
 
 
 def choose_packet():
-    choice=find("Performance select",lambda n: n.get("clickable")=="true" and
+    choice=find("Performance select",lambda n: n.get("class","").split(".")[-1]=="View" and
                 any(v=="performance" or v.endswith(", performance") or v=="performance-select" for v in values(n)),scroll=1)
+    print("Performance control",choice.attrib,flush=True)
     tap(choice)
     packet=lambda n:any("packet seance" in unicodedata.normalize("NFKD",v).encode("ascii","ignore").decode() for v in values(n))
-    tap(find("Packet Séance option",packet,tries=8))
+    menu=nodes()
+    option=next((n for n in menu if packet(n) and xy(n)),None)
+    if option is not None:
+        tap(option)
+    else:
+        # The activity's WebView can expose the background AX tree while its
+        # select popup owns keyboard focus. Step to the second preset.
+        print("Selecting second option with Android keyboard",flush=True)
+        adb("shell","input","keyevent","KEYCODE_DPAD_DOWN")
+        adb("shell","input","keyevent","KEYCODE_ENTER")
     tap(named("load performance",scroll=1))
     go_top()
     # The selected option alone does not prove the patch was loaded. Require the
@@ -184,7 +194,7 @@ def max_case():
 
 if __name__=="__main__":
     errors=[]
-    for name,case in [("maximum export",max_case),("performance & custom duration",short_case)]:
+    for name,case in [("performance & custom duration",short_case),("maximum export",max_case)]:
         print("Running",name,flush=True)
         try:
             fresh_case()
